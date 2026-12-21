@@ -1,15 +1,22 @@
 import { MapPin, Phone, Mail } from 'lucide-react';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Textarea } from '@/components/ui/textarea';
+import { getSiteSettings } from '@/lib/data';
+import { ContactForm } from '@/components/contact/ContactForm';
 
-export default function ContactPage() {
+export const dynamic = 'force-dynamic';
+
+export default async function ContactPage() {
+  const settings = await getSiteSettings();
+
   return (
     <>
       <section className="bg-radio-light py-16">
         <div className="container-custom">
-          <h1 className="font-display text-4xl md:text-5xl font-bold text-radio-dark mb-4">Contact Us</h1>
-          <p className="text-lg text-gray-700">We'd love to hear from our listeners and partners.</p>
+          <h1 className="font-display text-4xl md:text-5xl font-bold text-radio-dark mb-4">
+            Contact Us
+          </h1>
+          <p className="text-lg text-gray-700">
+            We&apos;d love to hear from our listeners and partners.
+          </p>
         </div>
       </section>
       <section className="section-padding">
@@ -18,26 +25,45 @@ export default function ContactPage() {
             <h2 className="font-display text-2xl font-bold text-radio-dark mb-6">Get in Touch</h2>
             <div className="space-y-6">
               <div className="flex gap-4">
-                <div className="w-12 h-12 bg-radio-red/10 rounded-lg flex items-center justify-center text-radio-red shrink-0"><MapPin size={24} /></div>
-                <div><div className="font-semibold">Address</div><div className="text-gray-600">Fumbisi, Builsa South, Upper East Region, Ghana</div></div>
+                <div className="w-12 h-12 bg-radio-red/10 rounded-lg flex items-center justify-center text-radio-red shrink-0">
+                  <MapPin size={24} />
+                </div>
+                <div>
+                  <div className="font-semibold">Location</div>
+                  <div className="text-gray-600">{settings.address}</div>
+                </div>
               </div>
               <div className="flex gap-4">
-                <div className="w-12 h-12 bg-radio-red/10 rounded-lg flex items-center justify-center text-radio-red shrink-0"><Phone size={24} /></div>
-                <div><div className="font-semibold">Phone</div><div className="text-gray-600">020 000 0000</div></div>
+                <div className="w-12 h-12 bg-radio-red/10 rounded-lg flex items-center justify-center text-radio-red shrink-0">
+                  <Phone size={24} />
+                </div>
+                <div>
+                  <div className="font-semibold">Contact Number</div>
+                  <a
+                    href={`tel:${settings.contact_phone.replace(/\s+/g, '')}`}
+                    className="text-gray-600 hover:text-radio-red transition"
+                  >
+                    {settings.contact_phone}
+                  </a>
+                </div>
               </div>
               <div className="flex gap-4">
-                <div className="w-12 h-12 bg-radio-red/10 rounded-lg flex items-center justify-center text-radio-red shrink-0"><Mail size={24} /></div>
-                <div><div className="font-semibold">Email</div><div className="text-gray-600">info@fumbisiradio.com</div></div>
+                <div className="w-12 h-12 bg-radio-red/10 rounded-lg flex items-center justify-center text-radio-red shrink-0">
+                  <Mail size={24} />
+                </div>
+                <div>
+                  <div className="font-semibold">Email</div>
+                  <a
+                    href={`mailto:${settings.contact_email}`}
+                    className="text-gray-600 hover:text-radio-red transition"
+                  >
+                    {settings.contact_email}
+                  </a>
+                </div>
               </div>
             </div>
           </div>
-          <form className="bg-white p-8 rounded-2xl border border-gray-100 shadow-sm space-y-4">
-            <Input placeholder="Your Name" />
-            <Input type="email" placeholder="Email Address" />
-            <Input placeholder="Subject" />
-            <Textarea placeholder="Your message..." rows={5} />
-            <Button type="button" className="w-full">Send Message</Button>
-          </form>
+          <ContactForm />
         </div>
       </section>
     </>

@@ -13,8 +13,9 @@
   - **Programming (`/schedule`, `/presenters`)**: Broadcast schedule and presenter profiles.
   - **Engagement (`/advertise`, `/contact`)**: Advertising inquiries and listener contact forms backed by API routes.
 - **Admin Dashboard (`/admin/*`)**
+  - Accessible from the navbar **Login** button (which switches to an **Admin** button once authenticated).
   - Protected by Supabase Auth middleware (`src/middleware.ts`), redirecting unauthenticated requests to `/admin/login`.
-  - Manage station news (`/admin/news`), broadcast schedules (`/admin/schedule`), and overview metrics (`/admin/dashboard`).
+  - Dynamically manage **Site & Footer Settings** (`/admin/settings`), **Homepage & Hero** (`/admin/homepage`), **News & Featured** (`/admin/news`), **Program Schedule** (`/admin/schedule`), **YouTube Videos** (`/admin/videos`), **Audio Archive** (`/admin/audio`), **Presenters** (`/admin/presenters`), and **Messages** (`/admin/messages`).
 - **Keep-Alive Automation**
   - GitHub Actions workflow (`.github/workflows/keep-supabase-alive.yml`) pings `/api/heartbeat` every 12 hours to keep the deployment and Supabase project active.
 
@@ -63,7 +64,13 @@ cp .env.local.example .env.local
 | `NEXT_PUBLIC_STATION_FREQUENCY` | Station broadcast frequency | `"95.5 FM"` |
 | `NEXT_PUBLIC_STATION_NAME` | Station display name | `"Fumbisi Community Radio"` |
 
-### 3. Run Development Server
+### 3. Initialize Supabase Database & Storage
+
+1. Open your Supabase project's **SQL Editor**.
+2. Run the contents of [`supabase/schema.sql`](supabase/schema.sql) to create all tables (`site_settings`, `news`, `programs`, `videos`, `audios`, `presenters`, `messages`), Row Level Security policies, and the `media` storage bucket.
+3. Create an admin user in **Authentication → Users** in your Supabase dashboard so you can sign in via the navbar **Login** button.
+
+### 4. Run Development Server
 
 ```bash
 npm run dev

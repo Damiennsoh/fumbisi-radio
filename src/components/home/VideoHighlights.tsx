@@ -1,30 +1,18 @@
-import { Play } from 'lucide-react';
+import Link from 'next/link';
+import type { VideoItem } from '@/types/database';
+import { VideoGalleryClient } from './VideoGalleryClient';
 
-const mockVideos = [
-  { title: 'Chief of Fumbisi Addresses Youth Employment', thumb: 'https://img.youtube.com/vi/dQw4w9WgXcQ/maxresdefault.jpg' },
-  { title: 'Harvest Festival Highlights 2026', thumb: 'https://img.youtube.com/vi/dQw4w9WgXcQ/hqdefault.jpg' },
-];
-
-export function VideoHighlights() {
+export function VideoHighlights({ videos }: { videos: VideoItem[] }) {
   return (
     <section className="section-padding bg-radio-dark text-white">
       <div className="container-custom">
-        <h2 className="font-display text-3xl md:text-4xl font-bold mb-12">Video Highlights</h2>
-        <div className="grid md:grid-cols-2 gap-8">
-          {mockVideos.map((vid) => (
-            <div key={vid.title} className="group cursor-pointer">
-              <div className="relative aspect-video rounded-xl overflow-hidden mb-4">
-                <img src={vid.thumb} alt={vid.title} className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" />
-                <div className="absolute inset-0 bg-black/40 flex items-center justify-center group-hover:bg-black/20 transition">
-                  <div className="w-16 h-16 bg-radio-red rounded-full flex items-center justify-center shadow-lg">
-                    <Play size={32} className="text-white ml-1" />
-                  </div>
-                </div>
-              </div>
-              <h3 className="font-display text-lg font-bold">{vid.title}</h3>
-            </div>
-          ))}
+        <div className="flex items-center justify-between mb-12">
+          <h2 className="font-display text-3xl md:text-4xl font-bold">Video Highlights</h2>
+          <Link href="/videos" className="text-radio-red font-semibold hover:underline">
+            View All Videos →
+          </Link>
         </div>
+        <VideoGalleryClient videos={videos} dark />
       </div>
     </section>
   );
