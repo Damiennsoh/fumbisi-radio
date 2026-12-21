@@ -3,17 +3,22 @@ import { Calendar } from 'lucide-react';
 import type { NewsArticle } from '@/types/database';
 
 export function LatestNews({ articles }: { articles: NewsArticle[] }) {
+  const visibleArticles = articles.slice(0, 6);
+  const hasMoreArticles = articles.length > 6;
+
   return (
     <section className="section-padding bg-radio-light">
       <div className="container-custom">
         <div className="flex items-center justify-between mb-12">
           <h2 className="section-title">Featured &amp; Latest News</h2>
-          <Link href="/news" className="text-radio-red font-semibold hover:underline">
-            View All News →
-          </Link>
+          {hasMoreArticles && (
+            <Link href="/news" className="text-radio-red font-semibold hover:underline">
+              View More →
+            </Link>
+          )}
         </div>
         <div className="grid md:grid-cols-3 gap-8">
-          {articles.map((news) => (
+          {visibleArticles.map((news) => (
             <Link href={`/news/${news.slug}`} key={news.id} className="group">
               <div className="bg-white rounded-xl overflow-hidden shadow-sm hover:shadow-xl transition-shadow h-full flex flex-col">
                 <div className="h-48 overflow-hidden bg-gray-200">

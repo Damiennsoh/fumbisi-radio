@@ -11,9 +11,7 @@ export function SchedulePreview({ programs }: { programs: ProgramItem[] }) {
     <section className="section-padding">
       <div className="container-custom">
         <div className="flex items-center justify-between mb-12">
-          <h2 className="section-title">
-            {todaysPrograms.length > 0 ? `${todayName}'s Schedule` : 'Program Schedule'}
-          </h2>
+          <h2 className="section-title">Program Schedule</h2>
           <Link href="/schedule" className="text-radio-red font-semibold hover:underline">
             View Full Schedule →
           </Link>
