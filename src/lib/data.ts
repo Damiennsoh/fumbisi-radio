@@ -64,7 +64,7 @@ export async function getVideos(onlyFeatured = false): Promise<VideoItem[]> {
   try {
     const supabase = createClient();
     if (!supabase) return [];
-    let query = supabase.from('videos').select('*').eq('is_placeholder', false).order('created_at', { ascending: false });
+    let query = supabase.from('videos').select('*').order('created_at', { ascending: false });
     if (onlyFeatured) query = query.eq('featured_on_home', true).limit(4);
     const { data, error } = await query;
     return error || !data ? [] : (data as VideoItem[]);
@@ -77,7 +77,7 @@ export async function getAudios(): Promise<AudioItem[]> {
   try {
     const supabase = createClient();
     if (!supabase) return [];
-    const { data, error } = await supabase.from('audios').select('*').eq('is_placeholder', false).order('created_at', { ascending: false });
+    const { data, error } = await supabase.from('audios').select('*').order('created_at', { ascending: false });
     return error || !data ? [] : (data as AudioItem[]);
   } catch {
     return [];

@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { Mail, Phone, MapPin } from 'lucide-react';
 import type { SiteSettings } from '@/types/database';
+import { BackToTopButton } from './BackToTopButton';
 
 export function Footer({ settings }: { settings: SiteSettings }) {
   const socials = [
@@ -108,8 +109,13 @@ export function Footer({ settings }: { settings: SiteSettings }) {
           </div>
         </div>
       </div>
-      <div className="border-t border-white/10 py-6 text-center text-sm text-gray-500">
-        © {new Date().getFullYear()} {settings.station_name}. All rights reserved.
+      <div className="border-t border-white/10 py-6">
+        <div className="container-custom flex flex-col sm:flex-row items-center justify-between gap-4 text-sm text-gray-500">
+          <span>
+            © {new Date().getFullYear()} {settings.station_name}. All rights reserved.
+          </span>
+          <BackToTopButton />
+        </div>
       </div>
     </footer>
   );

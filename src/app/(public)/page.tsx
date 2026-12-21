@@ -16,9 +16,9 @@ export default async function HomePage() {
 
   return (
     <>
-      <Hero settings={settings} />
+      <Hero settings={settings} programs={programs} />
       <LatestNews articles={featuredNews} />
-      <VideoHighlights videos={featuredVideos} />
+      {featuredVideos.length > 0 && <VideoHighlights videos={featuredVideos} />}
       <SchedulePreview programs={programs} />
     </>
   );
