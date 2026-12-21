@@ -2,7 +2,7 @@ import type { Metadata, Viewport } from 'next';
 import './globals.css';
 
 export const metadata: Metadata = {
-  title: 'Fumbisi Community Radio - The Voice of Builsa South',
+  title: 'Radio Fumbisi - The Voice of Builsa South',
   description: 'News, Culture, and Community Updates from Fumbisi, Upper East Region. Tune in at 99.7 FM.',
   icons: { icon: '/images/logo.jpg' },
 };

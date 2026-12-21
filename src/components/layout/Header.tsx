@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useEffect, useState } from 'react';
-import { Menu, X, LogIn, ShieldCheck, Radio } from 'lucide-react';
+import { Menu, X, ShieldCheck, Radio } from 'lucide-react';
 import { MobileNav } from './MobileNav';
 import { useListenLive } from './ListenLiveBar';
 import { createClient } from '@/lib/supabase/client';
@@ -117,19 +117,12 @@ export function Header({ settings }: { settings: SiteSettings }) {
             >
               Partner With Us
             </Link>
-            {isAdmin ? (
+            {isAdmin && (
               <Link
                 href="/admin/dashboard"
                 className="inline-flex items-center gap-1.5 rounded-md border border-white/25 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-white/10"
               >
                 <ShieldCheck size={16} /> Admin
-              </Link>
-            ) : (
-              <Link
-                href="/admin/login"
-                className="inline-flex items-center gap-1.5 rounded-md border border-white/25 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-white/10"
-              >
-                <LogIn size={16} /> Login
               </Link>
             )}
           </div>

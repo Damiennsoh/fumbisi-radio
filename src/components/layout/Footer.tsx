@@ -53,6 +53,11 @@ export function Footer({ settings }: { settings: SiteSettings }) {
                 Advertise With Us
               </Link>
             </li>
+            <li>
+              <Link href="/admin/login" className="hover:text-white transition text-gray-500">
+                Staff Portal
+              </Link>
+            </li>
           </ul>
         </div>
 

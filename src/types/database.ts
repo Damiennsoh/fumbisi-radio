@@ -26,6 +26,7 @@ export interface NewsArticle {
   excerpt: string;
   content: string;
   image_url: string;
+  gallery_images?: string[];
   author: string;
   featured_on_home: boolean;
   published: boolean;

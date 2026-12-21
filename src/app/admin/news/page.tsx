@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { Pencil, Trash2 } from 'lucide-react';
+import { Pencil, Trash2, X, Plus } from 'lucide-react';
 import { createClient } from '@/lib/supabase/client';
 import { uploadMediaFile } from '@/lib/supabase/storage';
 import { NEWS_CATEGORIES } from '@/lib/defaults';
@@ -17,6 +17,7 @@ const emptyArticle = {
   excerpt: '',
   content: '',
   image_url: '',
+  gallery_images: [] as string[],
   author: 'Station Admin',
   featured_on_home: true,
   published: true,
@@ -27,6 +28,8 @@ export default function AdminNewsPage() {
   const [editingId, setEditingId] = useState<string | null>(null);
   const [form, setForm] = useState(emptyArticle);
   const [uploading, setUploading] = useState(false);
+  const [uploadingGallery, setUploadingGallery] = useState(false);
+  const [extraImageUrl, setExtraImageUrl] = useState('');
   const [saving, setSaving] = useState(false);
   const [status, setStatus] = useState('');
 
@@ -65,6 +68,41 @@ export default function AdminNewsPage() {
     }
   };
 
+  const handleGalleryUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const files = Array.from(e.target.files || []);
+    if (files.length === 0) return;
+    setUploadingGallery(true);
+    setStatus('');
+    try {
+      const urls = await Promise.all(files.map((f) => uploadMediaFile(f, 'news/gallery')));
+      setForm((prev) => ({
+        ...prev,
+        gallery_images: [...prev.gallery_images, ...urls],
+      }));
+    } catch (err) {
+      setStatus(err instanceof Error ? err.message : 'Gallery upload failed');
+    } finally {
+      setUploadingGallery(false);
+    }
+  };
+
+  const addExtraImageUrl = () => {
+    const trimmed = extraImageUrl.trim();
+    if (!trimmed) return;
+    setForm((prev) => ({
+      ...prev,
+      gallery_images: [...prev.gallery_images, trimmed],
+    }));
+    setExtraImageUrl('');
+  };
+
+  const removeGalleryImage = (index: number) => {
+    setForm((prev) => ({
+      ...prev,
+      gallery_images: prev.gallery_images.filter((_, i) => i !== index),
+    }));
+  };
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     const supabase = createClient();
@@ -82,7 +120,20 @@ export default function AdminNewsPage() {
       ? await supabase.from('news').update(payload).eq('id', editingId)
       : await supabase.from('news').insert([payload]);
 
-    if (error) {
+    if (error && error.message.includes('gallery_images')) {
+      const { gallery_images: _omit, ...fallbackPayload } = payload;
+      const retry = editingId
+        ? await supabase.from('news').update(fallbackPayload).eq('id', editingId)
+        : await supabase.from('news').insert([fallbackPayload]);
+      if (retry.error) {
+        setStatus(`Error: ${retry.error.message}`);
+      } else {
+        setForm(emptyArticle);
+        setEditingId(null);
+        setStatus('Saved (run supabase/schema.sql to enable multi-image gallery_images column).');
+        await loadArticles();
+      }
+    } else if (error) {
       setStatus(`Error: ${error.message}`);
     } else {
       setForm(emptyArticle);
@@ -102,6 +153,7 @@ export default function AdminNewsPage() {
       excerpt: article.excerpt,
       content: article.content,
       image_url: article.image_url,
+      gallery_images: Array.isArray(article.gallery_images) ? article.gallery_images : [],
       author: article.author,
       featured_on_home: article.featured_on_home,
       published: article.published,
@@ -176,9 +228,60 @@ export default function AdminNewsPage() {
             onChange={(e) => setForm({ ...form, image_url: e.target.value })}
           />
           <label className="inline-flex items-center justify-center px-4 py-2 border border-gray-300 rounded-lg text-sm font-medium cursor-pointer hover:bg-gray-50 shrink-0">
-            {uploading ? 'Uploading...' : 'Upload Image'}
+            {uploading ? 'Uploading...' : 'Upload Cover Image'}
             <input type="file" accept="image/*" className="hidden" onChange={handleImageUpload} />
           </label>
+        </div>
+
+        {/* Multiple Vantage-Point Images */}
+        <div className="rounded-xl border border-gray-200 p-4 space-y-3 bg-gray-50/60">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+            <div>
+              <div className="text-sm font-semibold text-radio-dark">
+                Additional Story Images (Multiple Angles)
+              </div>
+              <div className="text-xs text-gray-500">
+                Upload multiple photos from different vantage points within this news story.
+              </div>
+            </div>
+            <label className="inline-flex items-center justify-center gap-1.5 px-3 py-1.5 bg-white border border-gray-300 rounded-lg text-xs font-semibold cursor-pointer hover:bg-gray-50 shrink-0">
+              <Plus size={14} /> {uploadingGallery ? 'Uploading...' : 'Upload Multiple Images'}
+              <input
+                type="file"
+                accept="image/*"
+                multiple
+                className="hidden"
+                onChange={handleGalleryUpload}
+              />
+            </label>
+          </div>
+          <div className="flex gap-2">
+            <Input
+              placeholder="Or paste an additional image URL..."
+              value={extraImageUrl}
+              onChange={(e) => setExtraImageUrl(e.target.value)}
+            />
+            <Button type="button" variant="outline" onClick={addExtraImageUrl}>
+              Add
+            </Button>
+          </div>
+          {form.gallery_images.length > 0 && (
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-1">
+              {form.gallery_images.map((url, idx) => (
+                <div key={`${url}-${idx}`} className="relative group rounded-lg overflow-hidden border border-gray-200 bg-white">
+                  <img src={url} alt={`Angle ${idx + 1}`} className="h-24 w-full object-cover" />
+                  <button
+                    type="button"
+                    onClick={() => removeGalleryImage(idx)}
+                    aria-label="Remove image"
+                    className="absolute top-1.5 right-1.5 w-6 h-6 rounded-full bg-black/70 text-white flex items-center justify-center hover:bg-radio-red transition"
+                  >
+                    <X size={13} />
+                  </button>
+                </div>
+              ))}
+            </div>
+          )}
         </div>
         <Textarea
           rows={2}

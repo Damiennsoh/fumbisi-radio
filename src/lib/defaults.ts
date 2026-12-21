@@ -9,7 +9,7 @@ export const NEWS_CATEGORIES = [
 
 export const DEFAULT_SITE_SETTINGS: SiteSettings = {
   id: 1,
-  station_name: 'Fumbisi Community Radio',
+  station_name: 'Radio Fumbisi',
   station_frequency: '99.7 FM',
   tagline: 'The Voice of Builsa South',
   hero_badge: 'LIVE ON AIR • 99.7 FM',

@@ -56,6 +56,31 @@ export default async function NewsDetailPage({ params }: { params: { slug: strin
           <div className="prose prose-lg max-w-none text-gray-700 space-y-6 whitespace-pre-line">
             {article.content || article.excerpt}
           </div>
+
+          {Array.isArray(article.gallery_images) && article.gallery_images.length > 0 && (
+            <div className="mt-12 pt-8 border-t border-gray-200">
+              <h2 className="font-display text-2xl font-bold text-radio-dark mb-6">
+                Story Photo Gallery
+              </h2>
+              <div className="grid sm:grid-cols-2 md:grid-cols-3 gap-4">
+                {article.gallery_images.map((imgUrl, idx) => (
+                  <a
+                    key={`${imgUrl}-${idx}`}
+                    href={imgUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="group block aspect-[4/3] rounded-xl overflow-hidden bg-gray-100 border border-gray-200"
+                  >
+                    <img
+                      src={imgUrl}
+                      alt={`${article.title} - angle ${idx + 1}`}
+                      className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                    />
+                  </a>
+                ))}
+              </div>
+            </div>
+          )}
         </div>
       </section>
     </>

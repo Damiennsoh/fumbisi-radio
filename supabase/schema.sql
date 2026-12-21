@@ -6,7 +6,7 @@ create extension if not exists "pgcrypto";
 -- 1. Site Settings (single row id = 1)
 create table if not exists public.site_settings (
   id integer primary key default 1 check (id = 1),
-  station_name text not null default 'Fumbisi Community Radio',
+  station_name text not null default 'Radio Fumbisi',
   station_frequency text not null default '99.7 FM',
   tagline text not null default 'The Voice of Builsa South',
   hero_badge text not null default 'LIVE ON AIR • 99.7 FM',
@@ -31,7 +31,7 @@ insert into public.site_settings (
   footer_description, contact_email, contact_phone, address
 ) values (
   1,
-  'Fumbisi Community Radio',
+  'Radio Fumbisi',
   '99.7 FM',
   'The Voice of Builsa South',
   'LIVE ON AIR • 99.7 FM',
@@ -52,12 +52,15 @@ create table if not exists public.news (
   excerpt text not null default '',
   content text not null default '',
   image_url text not null default '',
+  gallery_images jsonb not null default '[]'::jsonb,
   author text not null default 'Station Admin',
   featured_on_home boolean not null default false,
   published boolean not null default true,
   published_at timestamptz not null default now(),
   created_at timestamptz not null default now()
 );
+
+alter table public.news add column if not exists gallery_images jsonb not null default '[]'::jsonb;
 
 -- 3. Program Schedule
 create table if not exists public.programs (

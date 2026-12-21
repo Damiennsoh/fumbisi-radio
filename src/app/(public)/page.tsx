@@ -16,9 +16,11 @@ export default async function HomePage() {
     getPrograms(),
   ]);
 
+  const heroHeadlines = featuredNews.length > 0 ? featuredNews : allNews.slice(0, 5);
+
   return (
     <>
-      <Hero settings={settings} programs={programs} />
+      <Hero settings={settings} programs={programs} headlineArticles={heroHeadlines} />
       <EditorialNewsPortal
         featuredArticles={featuredNews}
         allArticles={allNews}

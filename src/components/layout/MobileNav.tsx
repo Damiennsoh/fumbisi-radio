@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { LogIn, ShieldCheck } from 'lucide-react';
+import { ShieldCheck } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
 export function MobileNav({
@@ -34,21 +34,13 @@ export function MobileNav({
         <Link href="/advertise" onClick={onClose} className="btn-primary text-center mt-4">
           Partner With Us
         </Link>
-        {isAdmin ? (
+        {isAdmin && (
           <Link
             href="/admin/dashboard"
             onClick={onClose}
             className="inline-flex items-center justify-center gap-2 bg-radio-dark text-white font-semibold px-6 py-3 rounded-lg mt-2"
           >
             <ShieldCheck size={18} /> Admin Dashboard
-          </Link>
-        ) : (
-          <Link
-            href="/admin/login"
-            onClick={onClose}
-            className="inline-flex items-center justify-center gap-2 border border-gray-300 text-radio-dark font-semibold px-6 py-3 rounded-lg mt-2"
-          >
-            <LogIn size={18} /> Login
           </Link>
         )}
       </nav>
