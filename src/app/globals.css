@@ -1,0 +1,22 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Poppins:wght@600;700;800&display=swap');
+
+@layer base {
+  :root {
+    --background: 0 0% 100%;
+    --foreground: 222.2 84% 4.9%;
+  }
+  html { scroll-behavior: smooth; }
+  body { @apply bg-white text-radio-dark antialiased; }
+}
+
+@layer components {
+  .container-custom { @apply max-w-7xl mx-auto px-4 sm:px-6 lg:px-8; }
+  .section-padding { @apply py-16 md:py-24; }
+  .btn-primary { @apply bg-radio-red hover:bg-radio-red-dark text-white font-semibold px-6 py-3 rounded-lg transition-all duration-200 shadow-md hover:shadow-lg; }
+  .btn-outline { @apply border-2 border-radio-red text-radio-red hover:bg-radio-red hover:text-white font-semibold px-6 py-3 rounded-lg transition-all duration-200; }
+  .section-title { @apply font-display text-3xl md:text-4xl font-bold text-radio-dark mb-4; }
+}
