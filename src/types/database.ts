@@ -41,6 +41,7 @@ export interface ProgramItem {
   presenter: string;
   description: string;
   sort_order: number;
+  is_placeholder?: boolean;
   created_at?: string;
 }
 
@@ -49,6 +50,9 @@ export interface VideoItem {
   title: string;
   youtube_url: string;
   youtube_id: string;
+  video_url?: string;
+  thumbnail_url?: string;
+  is_placeholder?: boolean;
   description: string;
   featured_on_home: boolean;
   created_at?: string;
@@ -61,6 +65,7 @@ export interface AudioItem {
   audio_url: string;
   duration: string;
   description: string;
+  is_placeholder?: boolean;
   created_at?: string;
 }
 
@@ -71,6 +76,7 @@ export interface PresenterItem {
   bio: string;
   image_url: string;
   sort_order: number;
+  is_placeholder?: boolean;
   created_at?: string;
 }
 

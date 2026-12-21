@@ -1,8 +1,9 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { Trash2 } from 'lucide-react';
+import { Pencil, Trash2 } from 'lucide-react';
 import { createClient } from '@/lib/supabase/client';
+import { uploadMediaFile } from '@/lib/supabase/storage';
 import { extractYouTubeId } from '@/lib/defaults';
 import type { VideoItem } from '@/types/database';
 import { Input } from '@/components/ui/input';
@@ -12,162 +13,123 @@ import { Button } from '@/components/ui/button';
 export default function AdminVideosPage() {
   const [videos, setVideos] = useState<VideoItem[]>([]);
   const [title, setTitle] = useState('');
-  const [youtubeUrl, setYoutubeUrl] = useState('');
+  const [videoUrl, setVideoUrl] = useState('');
+  const [thumbnailUrl, setThumbnailUrl] = useState('');
   const [description, setDescription] = useState('');
   const [featured, setFeatured] = useState(true);
+  const [editingId, setEditingId] = useState<string | null>(null);
   const [error, setError] = useState('');
   const [saving, setSaving] = useState(false);
 
   const loadVideos = async () => {
     const supabase = createClient();
     if (!supabase) return;
-    const { data } = await supabase
-      .from('videos')
-      .select('*')
-      .order('created_at', { ascending: false });
+    const { data, error: loadError } = await supabase.from('videos').select('*').order('created_at', { ascending: false });
+    if (loadError) setError(loadError.message);
     if (data) setVideos(data as VideoItem[]);
   };
 
-  useEffect(() => {
-    loadVideos();
-  }, []);
+  useEffect(() => { void loadVideos(); }, []);
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
+  const resetForm = () => {
+    setTitle(''); setVideoUrl(''); setThumbnailUrl(''); setDescription('');
+    setFeatured(true); setEditingId(null);
+  };
+
+  const handleThumbnail = async (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    if (!file) return;
     setError('');
-    const youtubeId = extractYouTubeId(youtubeUrl);
-    if (!youtubeId) {
-      setError('Please enter a valid YouTube URL or 11-character video ID.');
-      return;
+    try {
+      setThumbnailUrl(await uploadMediaFile(file, 'videos'));
+    } catch (uploadError) {
+      setError(uploadError instanceof Error ? uploadError.message : 'Thumbnail upload failed.');
     }
+  };
 
+  const handleSubmit = async (event: React.FormEvent) => {
+    event.preventDefault(); setError('');
+    let parsedUrl: URL;
+    try { parsedUrl = new URL(videoUrl); } catch { setError('Enter a valid hosted video URL.'); return; }
+    if (!['http:', 'https:'].includes(parsedUrl.protocol)) { setError('Video links must use HTTP or HTTPS.'); return; }
     const supabase = createClient();
-    if (!supabase) return;
+    if (!supabase) { setError('Supabase is not configured.'); return; }
     setSaving(true);
-    const { error: insertError } = await supabase.from('videos').insert([
-      {
-        title,
-        youtube_url: youtubeUrl,
-        youtube_id: youtubeId,
-        description,
-        featured_on_home: featured,
-      },
-    ]);
-    if (insertError) {
-      setError(insertError.message);
-    } else {
-      setTitle('');
-      setYoutubeUrl('');
-      setDescription('');
-      await loadVideos();
-    }
+    const youtubeId = extractYouTubeId(videoUrl);
+    const record = {
+      title: title.trim(),
+      youtube_url: youtubeId ? videoUrl.trim() : '',
+      youtube_id: youtubeId,
+      video_url: videoUrl.trim(),
+      thumbnail_url: thumbnailUrl.trim(),
+      description: description.trim(),
+      featured_on_home: featured,
+      is_placeholder: false,
+    };
+    const result = editingId
+      ? await supabase.from('videos').update(record).eq('id', editingId)
+      : await supabase.from('videos').insert(record);
+    if (result.error) setError(result.error.message);
+    else { resetForm(); await loadVideos(); }
     setSaving(false);
   };
 
-  const toggleFeatured = async (v: VideoItem) => {
+  const startEdit = (video: VideoItem) => {
+    setEditingId(video.id); setTitle(video.title); setVideoUrl(video.video_url || video.youtube_url);
+    setThumbnailUrl(video.thumbnail_url || ''); setDescription(video.description || '');
+    setFeatured(video.featured_on_home); setError('');
+  };
+
+  const toggleFeatured = async (video: VideoItem) => {
     const supabase = createClient();
     if (!supabase) return;
-    await supabase
-      .from('videos')
-      .update({ featured_on_home: !v.featured_on_home })
-      .eq('id', v.id);
-    await loadVideos();
+    const { error: updateError } = await supabase.from('videos').update({ featured_on_home: !video.featured_on_home }).eq('id', video.id);
+    if (updateError) setError(updateError.message); else await loadVideos();
   };
 
   const handleDelete = async (id: string) => {
     const supabase = createClient();
     if (!supabase) return;
-    await supabase.from('videos').delete().eq('id', id);
-    await loadVideos();
+    const { error: deleteError } = await supabase.from('videos').delete().eq('id', id);
+    if (deleteError) setError(deleteError.message); else await loadVideos();
   };
 
   return (
     <div className="space-y-8">
-      <div>
-        <h1 className="font-display text-3xl font-bold text-radio-dark">Videos (YouTube)</h1>
-        <p className="text-sm text-gray-600 mt-1">
-          Embed YouTube videos and select which highlights appear on the homepage.
-        </p>
-      </div>
-
+      <header>
+        <h1 className="font-display text-3xl font-bold text-radio-dark">Video highlights</h1>
+        <p className="text-sm text-gray-600 mt-1">Manage hosted video links and uploaded thumbnails. Videos open on their original platform; no video files are stored here.</p>
+      </header>
       <form onSubmit={handleSubmit} className="bg-white p-6 rounded-2xl shadow-sm border border-gray-200/80 space-y-4">
-        <h2 className="font-display text-lg font-bold text-radio-dark">Add YouTube Video</h2>
+        <h2 className="font-display text-lg font-bold text-radio-dark">{editingId ? 'Edit video' : 'Add hosted video'}</h2>
         <div className="grid sm:grid-cols-2 gap-4">
-          <Input
-            placeholder="Video Title"
-            value={title}
-            onChange={(e) => setTitle(e.target.value)}
-            required
-          />
-          <Input
-            placeholder="YouTube URL (e.g. https://youtu.be/...)"
-            value={youtubeUrl}
-            onChange={(e) => setYoutubeUrl(e.target.value)}
-            required
-          />
+          <label className="space-y-1 text-sm font-medium">Title<Input placeholder="Video title" value={title} onChange={(event) => setTitle(event.target.value)} required maxLength={160} /></label>
+          <label className="space-y-1 text-sm font-medium">Hosted video URL<Input placeholder="YouTube, Dailymotion, or other hosted video URL" type="url" value={videoUrl} onChange={(event) => setVideoUrl(event.target.value)} required /></label>
         </div>
-        <Textarea
-          rows={2}
-          placeholder="Short description (optional)"
-          value={description}
-          onChange={(e) => setDescription(e.target.value)}
-        />
-        <label className="inline-flex items-center gap-2 text-sm cursor-pointer">
-          <input
-            type="checkbox"
-            checked={featured}
-            onChange={(e) => setFeatured(e.target.checked)}
-            className="w-4 h-4 accent-radio-red"
-          />
-          Feature on Homepage
-        </label>
-        {error && <p className="text-sm text-red-600">{error}</p>}
-        <div>
-          <Button type="submit" disabled={saving}>
-            {saving ? 'Adding...' : 'Add Video'}
-          </Button>
+        <div className="grid sm:grid-cols-2 gap-4 items-end">
+          <label className="space-y-1 text-sm font-medium">Thumbnail URL<Input placeholder="https://..." type="url" value={thumbnailUrl} onChange={(event) => setThumbnailUrl(event.target.value)} /></label>
+          <label className="space-y-1 text-sm font-medium">Upload thumbnail<input type="file" accept="image/*" onChange={handleThumbnail} className="block w-full text-sm" /></label>
         </div>
+        {thumbnailUrl && <img src={thumbnailUrl} alt="Video thumbnail preview" className="h-36 w-64 rounded-lg object-cover" />}
+        <label className="block space-y-1 text-sm font-medium">Description<Textarea rows={2} placeholder="Short description (optional)" value={description} onChange={(event) => setDescription(event.target.value)} maxLength={500} /></label>
+        <label className="inline-flex items-center gap-2 text-sm cursor-pointer"><input type="checkbox" checked={featured} onChange={(event) => setFeatured(event.target.checked)} className="w-4 h-4 accent-radio-red" />Feature on homepage</label>
+        {error && <p role="alert" className="text-sm text-red-600">{error}</p>}
+        <div className="flex gap-3"><Button type="submit" disabled={saving}>{saving ? 'Saving...' : editingId ? 'Save changes' : 'Add video'}</Button>{editingId && <Button type="button" variant="outline" onClick={resetForm}>Cancel</Button>}</div>
       </form>
-
       <div className="bg-white rounded-2xl shadow-sm border border-gray-200/80 divide-y divide-gray-100">
-        {videos.length === 0 ? (
-          <p className="p-6 text-sm text-gray-500">No YouTube videos added yet.</p>
-        ) : (
-          videos.map((v) => (
-            <div key={v.id} className="p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-              <div className="flex items-center gap-4 min-w-0">
-                <img
-                  src={`https://img.youtube.com/vi/${v.youtube_id}/default.jpg`}
-                  alt={v.title}
-                  className="w-20 h-14 rounded-lg object-cover shrink-0"
-                />
-                <div className="min-w-0">
-                  <div className="font-bold text-radio-dark truncate">{v.title}</div>
-                  <div className="text-xs text-gray-500 truncate">{v.youtube_url}</div>
-                </div>
-              </div>
-              <div className="flex items-center gap-4 shrink-0">
-                <label className="inline-flex items-center gap-1.5 text-sm cursor-pointer">
-                  <input
-                    type="checkbox"
-                    checked={v.featured_on_home}
-                    onChange={() => toggleFeatured(v)}
-                    className="w-4 h-4 accent-radio-red"
-                  />
-                  Homepage
-                </label>
-                <button
-                  type="button"
-                  onClick={() => handleDelete(v.id)}
-                  className="p-2 text-red-600 hover:text-red-800"
-                  title="Delete"
-                >
-                  <Trash2 size={16} />
-                </button>
-              </div>
+        {videos.length === 0 ? <p className="p-6 text-sm text-gray-500">No video records yet.</p> : videos.map((video) => (
+          <div key={video.id} className="p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div className="flex items-center gap-4 min-w-0">
+              <img src={video.thumbnail_url || (video.youtube_id ? `https://img.youtube.com/vi/${video.youtube_id}/default.jpg` : '/placeholder.svg?height=56&width=80')} alt={`${video.title} thumbnail`} className="w-20 h-14 rounded-lg object-cover shrink-0" />
+              <div className="min-w-0"><div className="font-bold text-radio-dark truncate">{video.title} {video.is_placeholder && <span className="text-xs text-amber-700">Placeholder</span>}</div><div className="text-xs text-gray-500 truncate">{video.video_url || video.youtube_url}</div></div>
             </div>
-          ))
-        )}
+            <div className="flex items-center gap-4 shrink-0">
+              <label className="inline-flex items-center gap-1.5 text-sm cursor-pointer"><input type="checkbox" checked={video.featured_on_home} onChange={() => void toggleFeatured(video)} className="w-4 h-4 accent-radio-red" />Homepage</label>
+              <button type="button" onClick={() => startEdit(video)} className="p-2 text-gray-600 hover:text-radio-dark" aria-label={`Edit ${video.title}`}><Pencil size={16} /></button>
+              <button type="button" onClick={() => void handleDelete(video.id)} className="p-2 text-red-600 hover:text-red-800" aria-label={`Delete ${video.title}`}><Trash2 size={16} /></button>
+            </div>
+          </div>
+        ))}
       </div>
     </div>
   );

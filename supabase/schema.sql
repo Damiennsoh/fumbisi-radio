@@ -66,17 +66,21 @@ create table if not exists public.programs (
   presenter text not null,
   description text not null default '',
   sort_order integer not null default 0,
+  is_placeholder boolean not null default false,
   created_at timestamptz not null default now()
 );
 
--- 4. YouTube Videos
+-- 4. Hosted Video Links
 create table if not exists public.videos (
   id uuid primary key default gen_random_uuid(),
   title text not null,
-  youtube_url text not null,
-  youtube_id text not null,
+  youtube_url text not null default '',
+  youtube_id text not null default '',
+  video_url text not null default '',
+  thumbnail_url text not null default '',
   description text not null default '',
   featured_on_home boolean not null default false,
+  is_placeholder boolean not null default false,
   created_at timestamptz not null default now()
 );
 
@@ -88,6 +92,7 @@ create table if not exists public.audios (
   audio_url text not null,
   duration text not null default '',
   description text not null default '',
+  is_placeholder boolean not null default false,
   created_at timestamptz not null default now()
 );
 
@@ -99,6 +104,7 @@ create table if not exists public.presenters (
   bio text not null default '',
   image_url text not null default '',
   sort_order integer not null default 0,
+  is_placeholder boolean not null default false,
   created_at timestamptz not null default now()
 );
 
