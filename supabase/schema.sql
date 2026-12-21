@@ -12,7 +12,7 @@ create table if not exists public.site_settings (
   hero_badge text not null default 'LIVE ON AIR • 99.7 FM',
   hero_title text not null default 'The Voice of Builsa South',
   hero_subtitle text not null default 'Broadcasting news, culture, agriculture, and community updates from the heart of Fumbisi to the entire Upper East Region.',
-  hero_image_url text not null default '',
+  hero_image_url text not null default '/images/hero-fumbisi.jpg',
   footer_description text not null default 'The Voice of Builsa South. Broadcasting news, culture, and community updates to the Upper East Region.',
   contact_email text not null default 'radiofumbisinews@gmail.com',
   contact_phone text not null default '+233 50 097 3366',

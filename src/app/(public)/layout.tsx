@@ -1,5 +1,4 @@
 import { Header } from '@/components/layout/Header';
-import { Footer } from '@/components/layout/Footer';
 import { ListenLiveProvider } from '@/components/layout/ListenLiveBar';
 import { getAudios, getSiteSettings } from '@/lib/data';
 
@@ -17,7 +16,6 @@ export default async function PublicLayout({ children }: { children: React.React
     >
       <Header settings={settings} />
       <main className="min-h-screen">{children}</main>
-      <Footer settings={settings} />
     </ListenLiveProvider>
   );
 }

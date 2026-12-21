@@ -15,7 +15,7 @@ export const DEFAULT_SITE_SETTINGS: SiteSettings = {
   hero_badge: 'LIVE ON AIR • 99.7 FM',
   hero_title: 'The Voice of Builsa South',
   hero_subtitle: 'Broadcasting news, culture, agriculture, and community updates from the heart of Fumbisi to the entire Upper East Region.',
-  hero_image_url: '',
+  hero_image_url: '/images/hero-fumbisi.jpg',
   footer_description: 'The Voice of Builsa South. Broadcasting news, culture, and community updates to the Upper East Region.',
   contact_email: 'radiofumbisinews@gmail.com',
   contact_phone: '+233 50 097 3366',
