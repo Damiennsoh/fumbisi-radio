@@ -44,6 +44,11 @@ export default async function PresentersPage() {
                 </div>
                 <h3 className="font-display text-xl font-bold text-radio-dark mb-1">{p.name}</h3>
                 <p className="text-radio-red font-semibold text-sm mb-2">{p.show_name}</p>
+                {p.is_placeholder && (
+                  <span className="mb-3 inline-flex rounded-full bg-radio-red/10 px-3 py-1 text-xs font-semibold text-radio-red">
+                    Sample profile
+                  </span>
+                )}
                 {p.bio && <p className="text-sm text-gray-600">{p.bio}</p>}
               </div>
             </div>

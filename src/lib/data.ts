@@ -30,7 +30,7 @@ export async function getNews(onlyFeatured = false): Promise<NewsArticle[]> {
     const supabase = createClient();
     if (!supabase) return [];
     let query = supabase.from('news').select('*').eq('published', true).order('published_at', { ascending: false });
-    if (onlyFeatured) query = query.eq('featured_on_home', true).limit(6);
+    if (onlyFeatured) query = query.eq('featured_on_home', true).limit(7);
     const { data, error } = await query;
     return error || !data ? [] : (data as NewsArticle[]);
   } catch {
@@ -53,7 +53,7 @@ export async function getPrograms(): Promise<ProgramItem[]> {
   try {
     const supabase = createClient();
     if (!supabase) return [];
-    const { data, error } = await supabase.from('programs').select('*').eq('is_placeholder', false).order('sort_order', { ascending: true }).order('created_at', { ascending: true });
+    const { data, error } = await supabase.from('programs').select('*').order('sort_order', { ascending: true }).order('created_at', { ascending: true });
     return error || !data ? [] : (data as ProgramItem[]);
   } catch {
     return [];
@@ -88,7 +88,7 @@ export async function getPresenters(): Promise<PresenterItem[]> {
   try {
     const supabase = createClient();
     if (!supabase) return [];
-    const { data, error } = await supabase.from('presenters').select('*').eq('is_placeholder', false).order('sort_order', { ascending: true }).order('created_at', { ascending: true });
+    const { data, error } = await supabase.from('presenters').select('*').order('sort_order', { ascending: true }).order('created_at', { ascending: true });
     return error || !data ? [] : (data as PresenterItem[]);
   } catch {
     return [];

@@ -1,6 +1,7 @@
 'use client';
 
 import Link from 'next/link';
+import { usePathname } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { Menu, X, LogIn, ShieldCheck } from 'lucide-react';
 import { MobileNav } from './MobileNav';
@@ -21,6 +22,7 @@ const navLinks = [
 export function Header({ settings }: { settings: SiteSettings }) {
   const [mobileOpen, setMobileOpen] = useState(false);
   const [isAdmin, setIsAdmin] = useState(false);
+  const pathname = usePathname();
 
   useEffect(() => {
     const supabase = createClient();
@@ -40,62 +42,91 @@ export function Header({ settings }: { settings: SiteSettings }) {
   }, []);
 
   return (
-    <header className="sticky top-0 z-50 bg-white/95 backdrop-blur border-b border-gray-100">
-      <div className="container-custom flex items-center justify-between h-20">
-        <Link href="/" className="flex items-center gap-3">
-          <img
-            src="/images/logo.jpg"
-            alt={`${settings.station_name} Logo`}
-            className="w-12 h-12 rounded-full object-cover bg-white border border-gray-200 shrink-0"
-          />
-          <div>
-            <div className="font-display font-bold text-radio-dark text-lg leading-tight">
-              {settings.station_name}
+    <header className="sticky top-0 z-50">
+      <div className="border-b border-gray-100 bg-white">
+        <div className="container-custom flex h-24 items-center justify-between md:h-28">
+          <Link href="/" className="flex min-w-0 items-center gap-3 md:gap-4">
+            <img
+              src="/images/logo.jpg"
+              alt={`${settings.station_name} Logo`}
+              className="h-20 w-20 shrink-0 object-contain md:h-24 md:w-24"
+            />
+            <div className="min-w-0">
+              <div className="font-display text-lg font-bold leading-tight tracking-tight text-radio-dark md:text-2xl">
+                {settings.station_name}
+              </div>
+              <div className="mt-1 text-sm leading-tight text-gray-500">
+                {settings.tagline}
+              </div>
             </div>
-            <div className="text-xs text-gray-500 leading-tight">
-              {settings.station_frequency} • {settings.tagline}
+          </Link>
+
+          <div className="hidden items-center gap-4 border-l border-gray-200 pl-6 md:flex">
+            <div className="text-right">
+              <div className="text-sm font-semibold text-gray-500">Tune in on</div>
+              <div className="font-display text-xl font-bold text-radio-red">
+                {settings.station_frequency}
+              </div>
             </div>
           </div>
-        </Link>
 
-        <nav className="hidden lg:flex items-center gap-5">
-          {navLinks.map((link) => (
-            <Link
-              key={link.href}
-              href={link.href}
-              className="text-gray-700 hover:text-radio-red font-medium transition text-sm"
-            >
-              {link.label}
-            </Link>
-          ))}
-          <Link href="/advertise" className="btn-primary text-sm px-4 py-2">
-            Partner With Us
-          </Link>
-          {isAdmin ? (
-            <Link
-              href="/admin/dashboard"
-              className="inline-flex items-center gap-1.5 bg-radio-dark text-white hover:bg-radio-slate text-sm font-semibold px-4 py-2 rounded-lg transition"
-            >
-              <ShieldCheck size={16} /> Admin
-            </Link>
-          ) : (
-            <Link
-              href="/admin/login"
-              className="inline-flex items-center gap-1.5 border border-gray-300 text-radio-dark hover:border-radio-red hover:text-radio-red text-sm font-semibold px-4 py-2 rounded-lg transition"
-            >
-              <LogIn size={16} /> Login
-            </Link>
-          )}
-        </nav>
-
-        <button
-          onClick={() => setMobileOpen(!mobileOpen)}
-          className="lg:hidden p-2"
-          aria-label="Toggle Menu"
-        >
-          {mobileOpen ? <X size={24} /> : <Menu size={24} />}
-        </button>
+          <button
+            onClick={() => setMobileOpen(!mobileOpen)}
+            className="rounded-lg p-2 text-radio-dark transition hover:bg-gray-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-radio-red lg:hidden"
+            aria-label="Toggle Menu"
+            aria-expanded={mobileOpen}
+          >
+            {mobileOpen ? <X size={24} /> : <Menu size={24} />}
+          </button>
+        </div>
       </div>
+
+      <div className="hidden bg-radio-dark text-white shadow-sm lg:block">
+        <div className="container-custom flex h-14 items-center justify-between gap-4">
+          <nav className="flex h-full items-center gap-1" aria-label="Main navigation">
+            {navLinks.map((link) => {
+              const isActive = pathname === link.href || (link.href !== '/' && pathname?.startsWith(`${link.href}/`));
+              return (
+                <Link
+                  key={link.href}
+                  href={link.href}
+                  aria-current={isActive ? 'page' : undefined}
+                  className={`inline-flex h-full items-center px-3 text-sm font-semibold transition-colors hover:bg-white/10 hover:text-white ${
+                    isActive ? 'bg-radio-red text-white' : 'text-white/80'
+                  }`}
+                >
+                  {link.label}
+                </Link>
+              );
+            })}
+          </nav>
+
+          <div className="flex shrink-0 items-center gap-3">
+            <Link
+              href="/advertise"
+              className="rounded-md bg-radio-red px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-radio-red-dark"
+            >
+              Partner With Us
+            </Link>
+            {isAdmin ? (
+              <Link
+                href="/admin/dashboard"
+                className="inline-flex items-center gap-1.5 rounded-md border border-white/25 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-white/10"
+              >
+                <ShieldCheck size={16} /> Admin
+              </Link>
+            ) : (
+              <Link
+                href="/admin/login"
+                className="inline-flex items-center gap-1.5 rounded-md border border-white/25 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-white/10"
+              >
+                <LogIn size={16} /> Login
+              </Link>
+            )}
+          </div>
+        </div>
+      </div>
+
       <MobileNav
         open={mobileOpen}
         onClose={() => setMobileOpen(false)}

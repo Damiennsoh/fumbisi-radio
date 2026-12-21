@@ -20,7 +20,16 @@ export default async function VideosPage() {
       </section>
       <section className="section-padding">
         <div className="container-custom">
-          <VideoGalleryClient videos={videos} />
+          {videos.length > 0 ? (
+            <VideoGalleryClient videos={videos} />
+          ) : (
+            <div className="rounded-2xl border border-gray-100 bg-white p-8 text-center shadow-sm">
+              <p className="font-semibold text-radio-red">Video gallery coming soon</p>
+              <p className="mt-2 text-gray-600">
+                Community coverage and interviews will appear here once recordings are ready to share.
+              </p>
+            </div>
+          )}
         </div>
       </section>
     </>
