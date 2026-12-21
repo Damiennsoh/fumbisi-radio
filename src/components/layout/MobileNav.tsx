@@ -16,7 +16,7 @@ export function MobileNav({
   return (
     <div
       className={cn(
-        'lg:hidden fixed inset-0 top-20 bg-white z-40 transition-transform overflow-y-auto',
+        'lg:hidden fixed inset-0 top-24 bg-white z-40 transition-transform overflow-y-auto',
         open ? 'translate-x-0' : 'translate-x-full'
       )}
     >

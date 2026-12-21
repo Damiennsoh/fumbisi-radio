@@ -26,7 +26,7 @@ export function Hero({ settings }: { settings: SiteSettings }) {
         />
       )}
 
-      <div className="container-custom relative py-24 md:py-32">
+      <div className="container-custom relative py-16 md:py-24">
         <div className="max-w-3xl">
           <div className="flex items-center gap-2 mb-6">
             <span className="inline-flex items-center gap-2 bg-radio-red/20 text-radio-red px-4 py-1 rounded-full text-sm font-semibold border border-radio-red/30">
@@ -41,7 +41,7 @@ export function Hero({ settings }: { settings: SiteSettings }) {
           </p>
           <div className="flex flex-wrap gap-4">
             <Link href="/schedule" className="btn-primary flex items-center gap-2">
-              <Play size={20} /> View Today&apos;s Schedule
+              <Play size={20} /> View Program Schedule
             </Link>
             <Link
               href="/news"

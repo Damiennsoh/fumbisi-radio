@@ -17,7 +17,7 @@ export function Footer({ settings }: { settings: SiteSettings }) {
             <img
               src="/images/logo.jpg"
               alt={`${settings.station_name} Logo`}
-              className="w-12 h-12 rounded-full object-cover bg-white p-0.5 shrink-0"
+              className="h-16 w-16 shrink-0 rounded-xl bg-white p-1 object-contain"
             />
             <div className="font-display font-bold text-xl">{settings.station_name}</div>
           </div>
