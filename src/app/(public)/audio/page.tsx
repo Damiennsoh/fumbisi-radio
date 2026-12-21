@@ -20,7 +20,16 @@ export default async function AudioPage() {
       </section>
       <section className="section-padding">
         <div className="container-custom max-w-4xl">
-          <AudioPlayerList audios={audios} />
+          {audios.length > 0 ? (
+            <AudioPlayerList audios={audios} />
+          ) : (
+            <div className="rounded-2xl border border-gray-100 bg-white p-8 text-center shadow-sm">
+              <p className="font-semibold text-radio-red">Audio coming soon</p>
+              <p className="mt-2 text-gray-600">
+                We&apos;re preparing programme highlights and community interviews for this archive.
+              </p>
+            </div>
+          )}
         </div>
       </section>
     </>

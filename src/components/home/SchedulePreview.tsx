@@ -31,10 +31,20 @@ export function SchedulePreview({ programs }: { programs: ProgramItem[] }) {
                   <Clock size={20} />
                 </div>
                 <div>
-                  <div className="font-bold text-radio-dark">{show.title}</div>
+                  <div className="flex items-center gap-2">
+                    <div className="font-bold text-radio-dark">{show.title}</div>
+                    {show.is_placeholder && (
+                      <span className="rounded-full bg-radio-red/10 px-2 py-0.5 text-xs font-semibold text-radio-red">
+                        Sample
+                      </span>
+                    )}
+                  </div>
                   <div className="text-sm text-gray-500">
                     with {show.presenter} • {show.day_of_week}
                   </div>
+                  {show.is_placeholder && (
+                    <div className="text-xs text-gray-500">Confirm this starter entry before broadcast.</div>
+                  )}
                 </div>
               </div>
               <div className="font-semibold text-radio-red text-sm md:text-base">

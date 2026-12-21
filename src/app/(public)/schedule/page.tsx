@@ -43,7 +43,14 @@ export default async function SchedulePage() {
                             <Clock size={20} />
                           </div>
                           <div>
-                            <div className="font-bold text-radio-dark text-lg">{show.title}</div>
+                            <div className="flex flex-wrap items-center gap-2">
+                              <div className="font-bold text-radio-dark text-lg">{show.title}</div>
+                              {show.is_placeholder && (
+                                <span className="rounded-full bg-radio-red/10 px-2 py-0.5 text-xs font-semibold text-radio-red">
+                                  Sample
+                                </span>
+                              )}
+                            </div>
                             <div className="text-sm text-gray-500">with {show.presenter}</div>
                             {show.description && (
                               <div className="text-xs text-gray-500 mt-1">{show.description}</div>

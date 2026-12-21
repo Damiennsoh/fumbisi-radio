@@ -12,7 +12,16 @@ export function VideoHighlights({ videos }: { videos: VideoItem[] }) {
             View All Videos →
           </Link>
         </div>
-        <VideoGalleryClient videos={videos} dark />
+        {videos.length > 0 ? (
+          <VideoGalleryClient videos={videos} dark />
+        ) : (
+          <div className="rounded-2xl border border-white/10 bg-white/5 px-6 py-10 text-center">
+            <p className="text-sm font-semibold uppercase tracking-wide text-radio-red">Coming soon</p>
+            <p className="mt-3 text-gray-300">
+              Video highlights will appear here once recordings are ready to share.
+            </p>
+          </div>
+        )}
       </div>
     </section>
   );

@@ -53,7 +53,7 @@ export async function getPrograms(): Promise<ProgramItem[]> {
   try {
     const supabase = createClient();
     if (!supabase) return [];
-    const { data, error } = await supabase.from('programs').select('*').eq('is_placeholder', false).order('sort_order', { ascending: true }).order('created_at', { ascending: true });
+    const { data, error } = await supabase.from('programs').select('*').order('sort_order', { ascending: true }).order('created_at', { ascending: true });
     return error || !data ? [] : (data as ProgramItem[]);
   } catch {
     return [];
@@ -88,7 +88,7 @@ export async function getPresenters(): Promise<PresenterItem[]> {
   try {
     const supabase = createClient();
     if (!supabase) return [];
-    const { data, error } = await supabase.from('presenters').select('*').eq('is_placeholder', false).order('sort_order', { ascending: true }).order('created_at', { ascending: true });
+    const { data, error } = await supabase.from('presenters').select('*').order('sort_order', { ascending: true }).order('created_at', { ascending: true });
     return error || !data ? [] : (data as PresenterItem[]);
   } catch {
     return [];
