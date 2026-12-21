@@ -1,4 +1,4 @@
-# Fumbisi Community Radio (`95.5 FM`)
+# Fumbisi Community Radio (`99.7 FM`)
 
 **The Voice of Builsa South** — Official digital media portal for Fumbisi Community Radio in the Upper East Region, Ghana. Built with Next.js (App Router), TypeScript, Tailwind CSS, and Supabase for community news, show schedules, presenter profiles, audio/video archives, and station administration.
 
@@ -61,7 +61,7 @@ cp .env.local.example .env.local
 | `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Supabase public anon key | `your-anon-key` |
 | `SUPABASE_SERVICE_ROLE_KEY` | Supabase service role key (server-only) | `your-service-role-key` |
 | `NEXT_PUBLIC_SITE_URL` | Base URL of the deployed site | `http://localhost:3000` |
-| `NEXT_PUBLIC_STATION_FREQUENCY` | Station broadcast frequency | `"95.5 FM"` |
+| `NEXT_PUBLIC_STATION_FREQUENCY` | Station broadcast frequency | `"99.7 FM"` |
 | `NEXT_PUBLIC_STATION_NAME` | Station display name | `"Fumbisi Community Radio"` |
 
 ### 3. Initialize Supabase Database & Storage

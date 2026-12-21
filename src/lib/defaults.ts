@@ -10,9 +10,9 @@ import type {
 export const DEFAULT_SITE_SETTINGS: SiteSettings = {
   id: 1,
   station_name: 'Fumbisi Community Radio',
-  station_frequency: '95.5 FM',
+  station_frequency: '99.7 FM',
   tagline: 'The Voice of Builsa South',
-  hero_badge: 'LIVE ON AIR • 95.5 FM',
+  hero_badge: 'LIVE ON AIR • 99.7 FM',
   hero_title: 'The Voice of Builsa South',
   hero_subtitle:
     'Broadcasting news, culture, agriculture, and community updates from the heart of Fumbisi to the entire Upper East Region.',

@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
-import { Menu, X, Radio, LogIn, ShieldCheck } from 'lucide-react';
+import { Menu, X, LogIn, ShieldCheck } from 'lucide-react';
 import { MobileNav } from './MobileNav';
 import { createClient } from '@/lib/supabase/client';
 import type { SiteSettings } from '@/types/database';
@@ -43,9 +43,11 @@ export function Header({ settings }: { settings: SiteSettings }) {
     <header className="sticky top-0 z-50 bg-white/95 backdrop-blur border-b border-gray-100">
       <div className="container-custom flex items-center justify-between h-20">
         <Link href="/" className="flex items-center gap-3">
-          <div className="w-10 h-10 bg-radio-red rounded-lg flex items-center justify-center text-white">
-            <Radio size={24} />
-          </div>
+          <img
+            src="/images/logo.jpg"
+            alt={`${settings.station_name} Logo`}
+            className="w-12 h-12 rounded-full object-cover bg-white border border-gray-200 shrink-0"
+          />
           <div>
             <div className="font-display font-bold text-radio-dark text-lg leading-tight">
               {settings.station_name}

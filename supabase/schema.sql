@@ -1,4 +1,4 @@
--- Fumbisi Community Radio (95.5 FM) - Supabase Schema & Seed
+-- Fumbisi Community Radio (99.7 FM) - Supabase Schema & Seed
 -- Run this in your Supabase SQL Editor
 
 create extension if not exists "pgcrypto";
@@ -7,9 +7,9 @@ create extension if not exists "pgcrypto";
 create table if not exists public.site_settings (
   id integer primary key default 1 check (id = 1),
   station_name text not null default 'Fumbisi Community Radio',
-  station_frequency text not null default '95.5 FM',
+  station_frequency text not null default '99.7 FM',
   tagline text not null default 'The Voice of Builsa South',
-  hero_badge text not null default 'LIVE ON AIR • 95.5 FM',
+  hero_badge text not null default 'LIVE ON AIR • 99.7 FM',
   hero_title text not null default 'The Voice of Builsa South',
   hero_subtitle text not null default 'Broadcasting news, culture, agriculture, and community updates from the heart of Fumbisi to the entire Upper East Region.',
   hero_image_url text not null default '',
@@ -29,9 +29,9 @@ insert into public.site_settings (
 ) values (
   1,
   'Fumbisi Community Radio',
-  '95.5 FM',
+  '99.7 FM',
   'The Voice of Builsa South',
-  'LIVE ON AIR • 95.5 FM',
+  'LIVE ON AIR • 99.7 FM',
   'The Voice of Builsa South',
   'Broadcasting news, culture, agriculture, and community updates from the heart of Fumbisi to the entire Upper East Region.',
   'The Voice of Builsa South. Broadcasting news, culture, and community updates to the Upper East Region.',

@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { Mail, Phone, MapPin, Radio } from 'lucide-react';
+import { Mail, Phone, MapPin } from 'lucide-react';
 import type { SiteSettings } from '@/types/database';
 
 export function Footer({ settings }: { settings: SiteSettings }) {
@@ -13,8 +13,12 @@ export function Footer({ settings }: { settings: SiteSettings }) {
     <footer className="bg-radio-dark text-white">
       <div className="container-custom py-16 grid md:grid-cols-4 gap-8">
         <div>
-          <div className="flex items-center gap-2 mb-4">
-            <Radio size={24} className="text-radio-red" />
+          <div className="flex items-center gap-3 mb-4">
+            <img
+              src="/images/logo.jpg"
+              alt={`${settings.station_name} Logo`}
+              className="w-12 h-12 rounded-full object-cover bg-white p-0.5 shrink-0"
+            />
             <div className="font-display font-bold text-xl">{settings.station_name}</div>
           </div>
           <p className="text-sm text-gray-400 leading-relaxed">{settings.footer_description}</p>

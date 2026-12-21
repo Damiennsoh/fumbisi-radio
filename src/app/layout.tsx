@@ -3,8 +3,8 @@ import './globals.css';
 
 export const metadata: Metadata = {
   title: 'Fumbisi Community Radio - The Voice of Builsa South',
-  description: 'News, Culture, and Community Updates from Fumbisi, Upper East Region. Tune in at 95.5 FM.',
-  icons: { icon: '/icons/icon-192.png' },
+  description: 'News, Culture, and Community Updates from Fumbisi, Upper East Region. Tune in at 99.7 FM.',
+  icons: { icon: '/images/logo.jpg' },
 };
 
 export const viewport: Viewport = { themeColor: '#DC2626', width: 'device-width', initialScale: 1 };
