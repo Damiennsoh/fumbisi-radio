@@ -244,7 +244,7 @@ export default function AdminSettingsPage() {
             onChange={(e) => setForm({ ...form, live_stream_url: e.target.value })}
           />
           <p className="text-xs text-gray-500 mt-1">
-            When set, clicking &quot;Listen Live&quot; in the navbar streams real-time audio. When blank, it falls back to your latest Audio Archive broadcast.
+            When set, clicking &quot;Listen Live&quot; in the navbar streams real-time audio. When blank, it falls back to your latest Audio &amp; Podcasts broadcast.
           </p>
         </div>
 

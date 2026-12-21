@@ -54,6 +54,7 @@ export interface VideoItem {
   video_url?: string;
   thumbnail_url?: string;
   is_placeholder?: boolean;
+  is_archived?: boolean;
   description: string;
   featured_on_home: boolean;
   created_at?: string;
@@ -67,6 +68,7 @@ export interface AudioItem {
   duration: string;
   description: string;
   is_placeholder?: boolean;
+  is_archived?: boolean;
   created_at?: string;
 }
 

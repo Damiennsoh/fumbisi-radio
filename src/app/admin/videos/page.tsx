@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { Pencil, Trash2 } from 'lucide-react';
+import { Archive, ArchiveRestore, Pencil, Trash2 } from 'lucide-react';
 import { createClient } from '@/lib/supabase/client';
 import { uploadMediaFile } from '@/lib/supabase/storage';
 import { extractYouTubeId } from '@/lib/defaults';
@@ -87,6 +87,20 @@ export default function AdminVideosPage() {
     if (updateError) setError(updateError.message); else await loadVideos();
   };
 
+  const toggleArchive = async (video: VideoItem) => {
+    const supabase = createClient();
+    if (!supabase) return;
+    const { error: updateError } = await supabase
+      .from('videos')
+      .update({ is_archived: !video.is_archived })
+      .eq('id', video.id);
+    if (updateError) {
+      setError(`${updateError.message} (Run supabase/schema.sql to enable archiving)`);
+    } else {
+      await loadVideos();
+    }
+  };
+
   const handleDelete = async (id: string) => {
     const supabase = createClient();
     if (!supabase) return;
@@ -121,10 +135,30 @@ export default function AdminVideosPage() {
           <div key={video.id} className="p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div className="flex items-center gap-4 min-w-0">
               <img src={video.thumbnail_url || (video.youtube_id ? `https://img.youtube.com/vi/${video.youtube_id}/default.jpg` : '/placeholder.svg?height=56&width=80')} alt={`${video.title} thumbnail`} className="w-20 h-14 rounded-lg object-cover shrink-0" />
-              <div className="min-w-0"><div className="font-bold text-radio-dark truncate">{video.title} {video.is_placeholder && <span className="text-xs text-amber-700">Placeholder</span>}</div><div className="text-xs text-gray-500 truncate">{video.video_url || video.youtube_url}</div></div>
+              <div className="min-w-0">
+                <div className="font-bold text-radio-dark truncate flex items-center gap-2">
+                  <span className="truncate">{video.title}</span>
+                  {video.is_placeholder && <span className="text-xs text-amber-700">Placeholder</span>}
+                  {video.is_archived && (
+                    <span className="rounded-full bg-amber-100 px-2 py-0.5 text-xs font-semibold text-amber-800">
+                      Archived
+                    </span>
+                  )}
+                </div>
+                <div className="text-xs text-gray-500 truncate">{video.video_url || video.youtube_url}</div>
+              </div>
             </div>
-            <div className="flex items-center gap-4 shrink-0">
+            <div className="flex items-center gap-3 shrink-0">
               <label className="inline-flex items-center gap-1.5 text-sm cursor-pointer"><input type="checkbox" checked={video.featured_on_home} onChange={() => void toggleFeatured(video)} className="w-4 h-4 accent-radio-red" />Homepage</label>
+              <button
+                type="button"
+                onClick={() => void toggleArchive(video)}
+                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-gray-200 text-xs font-medium text-gray-700 hover:bg-gray-50"
+                title={video.is_archived ? 'Restore to public site' : 'Archive (hide from public site)'}
+              >
+                {video.is_archived ? <ArchiveRestore size={14} /> : <Archive size={14} />}
+                {video.is_archived ? 'Unarchive' : 'Archive'}
+              </button>
               <button type="button" onClick={() => startEdit(video)} className="p-2 text-gray-600 hover:text-radio-dark" aria-label={`Edit ${video.title}`}><Pencil size={16} /></button>
               <button type="button" onClick={() => void handleDelete(video.id)} className="p-2 text-red-600 hover:text-red-800" aria-label={`Delete ${video.title}`}><Trash2 size={16} /></button>
             </div>

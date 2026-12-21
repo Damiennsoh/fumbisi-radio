@@ -104,7 +104,7 @@ export function ListenLiveProvider({
                   {streamUrl
                     ? isLiveStream
                       ? 'Streaming live from Fumbisi, Builsa South.'
-                      : 'Playing latest recorded broadcast from Audio Archive.'
+                      : 'Playing latest broadcast from Audio & Podcasts.'
                     : 'Broadcasts live on 99.7 FM in Builsa South. Online stream URL can be configured in Admin Settings.'}
                 </p>
               </div>
@@ -115,7 +115,7 @@ export function ListenLiveProvider({
                 href="/audio"
                 className="hidden sm:inline-block text-xs font-semibold text-amber-400 hover:underline"
               >
-                Audio Archive →
+                Audio &amp; Podcasts →
               </Link>
               <button
                 type="button"

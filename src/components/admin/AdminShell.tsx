@@ -26,7 +26,7 @@ const navItems = [
   { href: '/admin/news', label: 'News & Featured', icon: Newspaper },
   { href: '/admin/schedule', label: 'Program Schedule', icon: CalendarDays },
   { href: '/admin/videos', label: 'Videos (YouTube)', icon: Video },
-  { href: '/admin/audio', label: 'Audio Archive', icon: Headphones },
+  { href: '/admin/audio', label: 'Audio & Podcasts', icon: Headphones },
   { href: '/admin/presenters', label: 'Presenters', icon: Mic },
   { href: '/admin/homepage', label: 'Homepage & Hero', icon: Star },
   { href: '/admin/settings', label: 'Site & Footer Settings', icon: Settings },

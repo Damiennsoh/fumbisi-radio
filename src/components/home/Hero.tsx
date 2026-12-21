@@ -56,7 +56,7 @@ export function Hero({
               href="/audio"
               className="bg-white/10 backdrop-blur border-2 border-white/20 text-white hover:bg-white hover:text-radio-dark font-semibold px-6 py-3 rounded-lg transition flex items-center gap-2"
             >
-              <Headphones size={20} /> Audio Archive
+              <Headphones size={20} /> Audio &amp; Podcasts
             </Link>
           </div>
         </div>

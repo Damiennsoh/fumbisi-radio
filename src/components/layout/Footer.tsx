@@ -45,7 +45,7 @@ export function Footer({ settings }: { settings: SiteSettings }) {
             </li>
             <li>
               <Link href="/audio" className="hover:text-white transition">
-                Audio Archive
+                Audio &amp; Podcasts
               </Link>
             </li>
             <li>

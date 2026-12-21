@@ -15,7 +15,7 @@
 - **Admin Dashboard (`/admin/*`)**
   - Accessible from the navbar **Login** button (which switches to an **Admin** button once authenticated).
   - Protected by Supabase Auth middleware (`src/middleware.ts`), redirecting unauthenticated requests to `/admin/login`.
-  - Dynamically manage **Site & Footer Settings** (`/admin/settings`), **Homepage & Hero** (`/admin/homepage`), **News & Featured** (`/admin/news`), **Program Schedule** (`/admin/schedule`), **YouTube Videos** (`/admin/videos`), **Audio Archive** (`/admin/audio`), **Presenters** (`/admin/presenters`), and **Messages** (`/admin/messages`).
+  - Dynamically manage **Site & Footer Settings** (`/admin/settings`), **Homepage & Hero** (`/admin/homepage`), **News & Featured** (`/admin/news`), **Program Schedule** (`/admin/schedule`), **YouTube Videos** (`/admin/videos`), **Audio & Podcasts** (`/admin/audio`), **Presenters** (`/admin/presenters`), and **Messages** (`/admin/messages`).
 - **Keep-Alive Automation**
   - GitHub Actions workflow (`.github/workflows/keep-supabase-alive.yml`) pings `/api/heartbeat` every 12 hours to keep the deployment and Supabase project active.
 

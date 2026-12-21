@@ -84,10 +84,13 @@ create table if not exists public.videos (
   description text not null default '',
   featured_on_home boolean not null default false,
   is_placeholder boolean not null default false,
+  is_archived boolean not null default false,
   created_at timestamptz not null default now()
 );
 
--- 5. Audio Archive
+alter table public.videos add column if not exists is_archived boolean not null default false;
+
+-- 5. Audio & Podcasts
 create table if not exists public.audios (
   id uuid primary key default gen_random_uuid(),
   title text not null,
@@ -96,8 +99,11 @@ create table if not exists public.audios (
   duration text not null default '',
   description text not null default '',
   is_placeholder boolean not null default false,
+  is_archived boolean not null default false,
   created_at timestamptz not null default now()
 );
+
+alter table public.audios add column if not exists is_archived boolean not null default false;
 
 -- 6. Presenters
 create table if not exists public.presenters (

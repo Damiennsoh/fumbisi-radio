@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { Trash2 } from 'lucide-react';
+import { Archive, ArchiveRestore, Trash2 } from 'lucide-react';
 import { createClient } from '@/lib/supabase/client';
 import { uploadMediaFile } from '@/lib/supabase/storage';
 import type { AudioItem } from '@/types/database';
@@ -78,6 +78,20 @@ export default function AdminAudioPage() {
     setSaving(false);
   };
 
+  const toggleArchive = async (a: AudioItem) => {
+    const supabase = createClient();
+    if (!supabase) return;
+    const { error } = await supabase
+      .from('audios')
+      .update({ is_archived: !a.is_archived })
+      .eq('id', a.id);
+    if (error) {
+      setStatus(`Error: ${error.message} (Run supabase/schema.sql to enable archiving)`);
+      return;
+    }
+    await loadAudios();
+  };
+
   const handleDelete = async (id: string) => {
     const supabase = createClient();
     if (!supabase) return;
@@ -88,9 +102,9 @@ export default function AdminAudioPage() {
   return (
     <div className="space-y-8">
       <div>
-        <h1 className="font-display text-3xl font-bold text-radio-dark">Audio Archive</h1>
+        <h1 className="font-display text-3xl font-bold text-radio-dark">Audio &amp; Podcasts</h1>
         <p className="text-sm text-gray-600 mt-1">
-          Upload recorded radio shows, interviews, and podcasts or link external audio files.
+          Upload recorded radio shows, interviews, and podcasts, or archive/remove older episodes.
         </p>
       </div>
 
@@ -145,20 +159,38 @@ export default function AdminAudioPage() {
           audios.map((a) => (
             <div key={a.id} className="p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
               <div className="min-w-0 flex-1">
-                <div className="font-bold text-radio-dark">{a.title}</div>
+                <div className="flex items-center gap-2">
+                  <div className="font-bold text-radio-dark">{a.title}</div>
+                  {a.is_archived && (
+                    <span className="rounded-full bg-amber-100 px-2.5 py-0.5 text-xs font-semibold text-amber-800">
+                      Archived
+                    </span>
+                  )}
+                </div>
                 <div className="text-xs text-gray-500 mb-2">
                   {a.category} {a.duration ? `• ${a.duration}` : ''}
                 </div>
                 {a.audio_url && <audio controls src={a.audio_url} className="w-full max-w-md h-9" />}
               </div>
-              <button
-                type="button"
-                onClick={() => handleDelete(a.id)}
-                className="p-2 text-red-600 hover:text-red-800 self-start sm:self-center"
-                title="Delete"
-              >
-                <Trash2 size={16} />
-              </button>
+              <div className="flex items-center gap-2 self-start sm:self-center">
+                <button
+                  type="button"
+                  onClick={() => toggleArchive(a)}
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-gray-200 text-xs font-medium text-gray-700 hover:bg-gray-50"
+                  title={a.is_archived ? 'Restore to public site' : 'Archive (hide from public site)'}
+                >
+                  {a.is_archived ? <ArchiveRestore size={14} /> : <Archive size={14} />}
+                  {a.is_archived ? 'Unarchive' : 'Archive'}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => handleDelete(a.id)}
+                  className="p-2 text-red-600 hover:text-red-800"
+                  title="Delete permanently"
+                >
+                  <Trash2 size={16} />
+                </button>
+              </div>
             </div>
           ))
         )}
