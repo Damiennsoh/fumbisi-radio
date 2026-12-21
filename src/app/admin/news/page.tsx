@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { Pencil, Trash2 } from 'lucide-react';
 import { createClient } from '@/lib/supabase/client';
 import { uploadMediaFile } from '@/lib/supabase/storage';
+import { NEWS_CATEGORIES } from '@/lib/defaults';
 import type { NewsArticle } from '@/types/database';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
@@ -12,7 +13,7 @@ import { Button } from '@/components/ui/button';
 const emptyArticle = {
   title: '',
   slug: '',
-  category: 'Community',
+  category: 'Local News',
   excerpt: '',
   content: '',
   image_url: '',
@@ -151,12 +152,17 @@ export default function AdminNewsPage() {
           />
         </div>
         <div className="grid sm:grid-cols-2 gap-4">
-          <Input
-            placeholder="Category (e.g. Agriculture, Community, Health)"
+          <select
             value={form.category}
             onChange={(e) => setForm({ ...form, category: e.target.value })}
-            required
-          />
+            className="flex h-11 w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm"
+          >
+            {NEWS_CATEGORIES.map((cat) => (
+              <option key={cat} value={cat}>
+                {cat}
+              </option>
+            ))}
+          </select>
           <Input
             placeholder="Author"
             value={form.author}

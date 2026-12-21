@@ -1,5 +1,5 @@
 import { Hero } from '@/components/home/Hero';
-import { LatestNews } from '@/components/home/LatestNews';
+import { EditorialNewsPortal } from '@/components/home/EditorialNewsPortal';
 import { VideoHighlights } from '@/components/home/VideoHighlights';
 import { SchedulePreview } from '@/components/home/SchedulePreview';
 import { getNews, getPrograms, getSiteSettings, getVideos } from '@/lib/data';
@@ -7,9 +7,10 @@ import { getNews, getPrograms, getSiteSettings, getVideos } from '@/lib/data';
 export const dynamic = 'force-dynamic';
 
 export default async function HomePage() {
-  const [settings, featuredNews, featuredVideos, programs] = await Promise.all([
+  const [settings, featuredNews, allNews, featuredVideos, programs] = await Promise.all([
     getSiteSettings(),
     getNews(true),
+    getNews(false),
     getVideos(true),
     getPrograms(),
   ]);
@@ -17,7 +18,11 @@ export default async function HomePage() {
   return (
     <>
       <Hero settings={settings} programs={programs} />
-      <LatestNews articles={featuredNews} />
+      <EditorialNewsPortal
+        featuredArticles={featuredNews}
+        allArticles={allNews}
+        settings={settings}
+      />
       {featuredVideos.length > 0 && <VideoHighlights videos={featuredVideos} />}
       <SchedulePreview programs={programs} />
     </>

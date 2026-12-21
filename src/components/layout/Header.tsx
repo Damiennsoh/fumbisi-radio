@@ -3,8 +3,9 @@
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useEffect, useState } from 'react';
-import { Menu, X, LogIn, ShieldCheck } from 'lucide-react';
+import { Menu, X, LogIn, ShieldCheck, Radio } from 'lucide-react';
 import { MobileNav } from './MobileNav';
+import { useListenLive } from './ListenLiveBar';
 import { createClient } from '@/lib/supabase/client';
 import type { SiteSettings } from '@/types/database';
 
@@ -23,6 +24,7 @@ export function Header({ settings }: { settings: SiteSettings }) {
   const [mobileOpen, setMobileOpen] = useState(false);
   const [isAdmin, setIsAdmin] = useState(false);
   const pathname = usePathname();
+  const { isPlaying, openAndToggle } = useListenLive();
 
   useEffect(() => {
     const supabase = createClient();
@@ -102,6 +104,13 @@ export function Header({ settings }: { settings: SiteSettings }) {
           </nav>
 
           <div className="flex shrink-0 items-center gap-3">
+            <button
+              type="button"
+              onClick={openAndToggle}
+              className="inline-flex items-center gap-1.5 rounded-md bg-emerald-600 hover:bg-emerald-500 px-4 py-2.5 text-sm font-semibold text-white transition"
+            >
+              <Radio size={16} /> {isPlaying ? 'Playing Live' : 'Listen Live'}
+            </button>
             <Link
               href="/advertise"
               className="rounded-md bg-radio-red px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-radio-red-dark"

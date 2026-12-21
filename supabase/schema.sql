@@ -20,8 +20,11 @@ create table if not exists public.site_settings (
   facebook_url text not null default '',
   twitter_url text not null default '',
   youtube_url text not null default '',
+  live_stream_url text not null default '',
   updated_at timestamptz not null default now()
 );
+
+alter table public.site_settings add column if not exists live_stream_url text not null default '';
 
 insert into public.site_settings (
   id, station_name, station_frequency, tagline, hero_badge, hero_title, hero_subtitle,
@@ -158,3 +161,12 @@ create policy "Public read media" on storage.objects for select using (bucket_id
 create policy "Admin upload media" on storage.objects for insert with check (bucket_id = 'media' and auth.role() = 'authenticated');
 create policy "Admin update media" on storage.objects for update using (bucket_id = 'media' and auth.role() = 'authenticated');
 create policy "Admin delete media" on storage.objects for delete using (bucket_id = 'media' and auth.role() = 'authenticated');
+
+-- 8. Initial Categorized News Seed (Local News, Business, Sports, Entertainment)
+insert into public.news (title, slug, category, excerpt, content, image_url, author, featured_on_home, published, published_at) values
+  ('Builsa South District Assembly Commissions New Classroom Block in Fumbisi', 'builsa-south-commissions-new-classroom-block-fumbisi', 'Local News', 'Students and teachers in Fumbisi welcome a newly completed six-unit classroom block aimed at reducing overcrowding and improving basic education.', 'The Builsa South District Assembly has officially handed over a six-unit classroom block with ancillary facilities in Fumbisi.', 'https://images.unsplash.com/photo-1509062522246-3755977927d7?w=1000&q=80', 'Radio Fumbisi Newsdesk', true, true, '2026-12-20T09:00:00Z'),
+  ('Health Directorate Launches Dry-Season Malaria & Maternal Outreach in Fumbisi', 'health-directorate-launches-malaria-maternal-outreach-fumbisi', 'Local News', 'Community health nurses are conducting mobile clinics and free screenings across Fumbisi, Gbedema, and Kanjarga.', 'The Builsa South Health Directorate has deployed mobile outreach teams to provide antenatal care and malaria testing.', 'https://images.unsplash.com/photo-1576091160399-112ba8d25d1d?w=1000&q=80', 'Amina Akankye', true, true, '2026-12-19T14:30:00Z'),
+  ('Youth Agribusiness Cooperatives Expand Shea & Groundnut Processing in Builsa South', 'youth-agribusiness-cooperatives-expand-shea-groundnut-processing', 'Business', 'Local women and youth cooperatives adopt solar-assisted drying and value-added packaging to reach regional buyers.', 'Agribusiness groups in Fumbisi are transitioning from raw commodity sales to processed shea butter and groundnut paste.', 'https://images.unsplash.com/photo-1625246333195-78d9c38ad449?w=1000&q=80', 'Business Desk', true, true, '2026-12-20T07:30:00Z'),
+  ('Fumbisi United Advances to Upper East District Gala Semifinals', 'fumbisi-united-advances-upper-east-gala-semifinals', 'Sports', 'A dramatic second-half brace secures a 2-1 victory for Fumbisi United in front of a packed home crowd.', 'Fumbisi United thrilled home supporters with a disciplined second-half comeback.', 'https://images.unsplash.com/photo-1574629810360-7efbbe195018?w=1000&q=80', 'Sports Desk', true, true, '2026-12-20T16:00:00Z'),
+  ('Builsa Cultural Drumming & Dance Night Lights Up Fumbisi', 'builsa-cultural-drumming-dance-night-fumbisi', 'Entertainment', 'Traditional ensembles and young spoken-word artists celebrate Builsa heritage at the end-of-year showcase.', 'Families and visitors gathered for an evening of talking drums, traditional dance, and storytelling.', 'https://images.unsplash.com/photo-1511671782779-c97d3d27a1d4?w=1000&q=80', 'Entertainment Desk', true, true, '2026-12-19T20:00:00Z')
+on conflict (slug) do nothing;

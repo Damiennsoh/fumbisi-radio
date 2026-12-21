@@ -1,5 +1,12 @@
 import type { SiteSettings } from '@/types/database';
 
+export const NEWS_CATEGORIES = [
+  'Local News',
+  'Business',
+  'Entertainment',
+  'Sports',
+] as const;
+
 export const DEFAULT_SITE_SETTINGS: SiteSettings = {
   id: 1,
   station_name: 'Fumbisi Community Radio',
@@ -16,6 +23,7 @@ export const DEFAULT_SITE_SETTINGS: SiteSettings = {
   facebook_url: '',
   twitter_url: '',
   youtube_url: '',
+  live_stream_url: '',
 };
 
 export function extractYouTubeId(url: string): string {

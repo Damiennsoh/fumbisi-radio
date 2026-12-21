@@ -59,7 +59,17 @@ export default function AdminSettingsPage() {
     const { error } = await supabase
       .from('site_settings')
       .upsert({ ...form, id: 1, updated_at: new Date().toISOString() });
-    if (error) {
+    if (error && error.message.includes('live_stream_url')) {
+      const { live_stream_url: _omit, ...rest } = form;
+      const retry = await supabase
+        .from('site_settings')
+        .upsert({ ...rest, id: 1, updated_at: new Date().toISOString() });
+      setStatus(
+        retry.error
+          ? `Error: ${retry.error.message}`
+          : 'Settings saved! (Run supabase/schema.sql to enable the live_stream_url column.)'
+      );
+    } else if (error) {
       setStatus(`Error: ${error.message}`);
     } else {
       setStatus('Settings saved successfully! Refresh the public site to see updates.');
@@ -222,6 +232,20 @@ export default function AdminSettingsPage() {
               onChange={(e) => setForm({ ...form, youtube_url: e.target.value })}
             />
           </div>
+        </div>
+
+        <div>
+          <label className="block text-sm font-medium text-gray-700 mb-1">
+            Live Radio Stream URL (Optional — Icecast / Zeno.fm / Shoutcast MP3/AAC stream)
+          </label>
+          <Input
+            placeholder="https://stream.zeno.fm/..."
+            value={form.live_stream_url || ''}
+            onChange={(e) => setForm({ ...form, live_stream_url: e.target.value })}
+          />
+          <p className="text-xs text-gray-500 mt-1">
+            When set, clicking &quot;Listen Live&quot; in the navbar streams real-time audio. When blank, it falls back to your latest Audio Archive broadcast.
+          </p>
         </div>
 
         {status && (

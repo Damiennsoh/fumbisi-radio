@@ -25,12 +25,17 @@ export async function getSiteSettings(): Promise<SiteSettings> {
   }
 }
 
-export async function getNews(onlyFeatured = false): Promise<NewsArticle[]> {
+export async function getNews(onlyFeatured = false, category?: string): Promise<NewsArticle[]> {
   try {
     const supabase = createClient();
     if (!supabase) return [];
-    let query = supabase.from('news').select('*').eq('published', true).order('published_at', { ascending: false });
+    let query = supabase
+      .from('news')
+      .select('*')
+      .eq('published', true)
+      .order('published_at', { ascending: false });
     if (onlyFeatured) query = query.eq('featured_on_home', true).limit(7);
+    if (category && category !== 'All') query = query.eq('category', category);
     const { data, error } = await query;
     return error || !data ? [] : (data as NewsArticle[]);
   } catch {

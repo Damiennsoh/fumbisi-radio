@@ -14,6 +14,7 @@ export interface SiteSettings {
   facebook_url: string;
   twitter_url: string;
   youtube_url: string;
+  live_stream_url?: string;
   updated_at?: string;
 }
 
