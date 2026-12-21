@@ -56,7 +56,7 @@ export function Hero({
             src={slide.image_url || fallbackHero}
             alt={slide.title}
             className={`absolute inset-0 w-full h-full object-cover transition-opacity duration-700 ${
-              idx === activeIndex ? 'opacity-45' : 'opacity-0 pointer-events-none'
+              idx === activeIndex ? 'opacity-100' : 'opacity-0 pointer-events-none'
             }`}
           />
         ))
@@ -64,10 +64,10 @@ export function Hero({
         <img
           src={fallbackHero}
           alt={settings.hero_title}
-          className="absolute inset-0 w-full h-full object-cover opacity-40"
+          className="absolute inset-0 w-full h-full object-cover opacity-100"
         />
       )}
-      <div className="absolute inset-0 bg-gradient-to-r from-radio-dark/95 via-radio-dark/80 to-radio-dark/60" />
+      <div className="absolute inset-0 bg-gradient-to-r from-black/65 via-black/35 to-black/15" />
 
       <div className="container-custom relative py-16 md:py-24 grid lg:grid-cols-12 gap-10 items-center">
         {/* Left: Sliding Clickable News Headliner */}
