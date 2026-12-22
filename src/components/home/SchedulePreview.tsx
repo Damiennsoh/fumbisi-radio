@@ -5,7 +5,9 @@ import type { ProgramItem } from '@/types/database';
 export function SchedulePreview({ programs }: { programs: ProgramItem[] }) {
   const todayName = new Date().toLocaleDateString('en-US', { weekday: 'long' });
   const todaysPrograms = programs.filter((p) => p.day_of_week === todayName);
-  const displayPrograms = (todaysPrograms.length > 0 ? todaysPrograms : programs).slice(0, 5);
+  const otherPrograms = programs.filter((p) => p.day_of_week !== todayName);
+  const displayPrograms = [...todaysPrograms, ...otherPrograms].slice(0, 5);
+  const hasMore = programs.length > displayPrograms.length;
 
   return (
     <section className="section-padding">
@@ -58,6 +60,16 @@ export function SchedulePreview({ programs }: { programs: ProgramItem[] }) {
                 </div>
               </div>
             ))
+          )}
+          {hasMore && (
+            <div className="p-4 sm:p-5 bg-gray-50/70 border-t border-gray-100 text-center">
+              <Link
+                href="/schedule"
+                className="inline-flex items-center justify-center rounded-lg bg-radio-red hover:bg-radio-red-dark text-white font-semibold text-sm px-5 py-2.5 transition"
+              >
+                View More Schedule →
+              </Link>
+            </div>
           )}
         </div>
       </div>
