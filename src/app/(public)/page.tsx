@@ -3,15 +3,16 @@ import { EditorialNewsPortal } from '@/components/home/EditorialNewsPortal';
 import { VideoHighlights } from '@/components/home/VideoHighlights';
 import { SchedulePreview } from '@/components/home/SchedulePreview';
 import { Footer } from '@/components/layout/Footer';
-import { getNews, getPrograms, getSiteSettings, getVideos } from '@/lib/data';
+import { getNews, getNewsCategories, getPrograms, getSiteSettings, getVideos } from '@/lib/data';
 
 export const dynamic = 'force-dynamic';
 
 export default async function HomePage() {
-  const [settings, featuredNews, allNews, featuredVideos, programs] = await Promise.all([
+  const [settings, featuredNews, allNews, categories, featuredVideos, programs] = await Promise.all([
     getSiteSettings(),
     getNews(true),
     getNews(false),
+    getNewsCategories(),
     getVideos(true),
     getPrograms(),
   ]);
@@ -24,6 +25,7 @@ export default async function HomePage() {
       <EditorialNewsPortal
         featuredArticles={featuredNews}
         allArticles={allNews}
+        categories={categories}
         settings={settings}
       />
       {featuredVideos.length > 0 && <VideoHighlights videos={featuredVideos} />}

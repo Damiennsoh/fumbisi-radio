@@ -1,6 +1,5 @@
 import Link from 'next/link';
 import { Calendar, MapPin, Radio } from 'lucide-react';
-import { NEWS_CATEGORIES } from '@/lib/defaults';
 import type { NewsArticle, SiteSettings } from '@/types/database';
 import { ListenLiveSidebarCard } from './ListenLiveSidebarCard';
 
@@ -143,24 +142,32 @@ function CategorySection({
 export function EditorialNewsPortal({
   featuredArticles,
   allArticles,
+  categories,
   settings,
 }: {
   featuredArticles: NewsArticle[];
   allArticles: NewsArticle[];
+  categories: string[];
   settings: SiteSettings;
 }) {
   const mosaicSource = featuredArticles.length > 0 ? featuredArticles : allArticles;
   const [heroStory, ...sideStories] = mosaicSource.slice(0, 5);
 
-  const localNews = allArticles.filter((a) => a.category === 'Local News');
-  const businessNews = allArticles.filter((a) => a.category === 'Business');
-  const sportsNews = allArticles.filter((a) => a.category === 'Sports');
-  const entertainmentNews = allArticles.filter((a) => a.category === 'Entertainment');
-
-  const editorsPick = (localNews.length > 0 ? localNews : allArticles).slice(0, 5);
+  const primaryCategory = categories[0] || 'Local News';
+  const primaryArticles = allArticles.filter((a) => a.category === primaryCategory);
+  const editorsPick = (primaryArticles.length > 0 ? primaryArticles : allArticles).slice(0, 5);
   const [pickLead, ...pickRest] = editorsPick;
 
-  const categoryCounts = NEWS_CATEGORIES.map((cat) => ({
+  const secondarySections = categories
+    .filter((cat) => cat !== primaryCategory)
+    .map((cat, idx) => ({
+      name: cat,
+      articles: allArticles.filter((a) => a.category === cat),
+      dark: idx === 0,
+    }))
+    .filter((sec) => sec.articles.length > 0);
+
+  const categoryCounts = categories.map((cat) => ({
     name: cat,
     count: allArticles.filter((a) => a.category === cat).length,
   }));
@@ -186,12 +193,14 @@ export function EditorialNewsPortal({
   return (
     <section className="section-padding bg-radio-light">
       <div className="container-custom space-y-10">
-        {/* 1. Top Featured Mosaic (1 Lead + 4 Side Cards) */}
+        {/* 1. Top Featured Mosaic (1 Lead + up to 4 Side Cards) */}
         {heroStory && (
           <div className="grid lg:grid-cols-12 gap-4">
             <Link
               href={`/news/${heroStory.slug}`}
-              className="lg:col-span-6 relative h-[320px] md:h-[410px] rounded-2xl overflow-hidden group block bg-radio-dark"
+              className={`${
+                sideStories.length > 0 ? 'lg:col-span-6' : 'lg:col-span-12'
+              } relative h-[320px] md:h-[410px] rounded-2xl overflow-hidden group block bg-radio-dark`}
             >
               {heroStory.image_url && (
                 <img
@@ -212,32 +221,40 @@ export function EditorialNewsPortal({
               </div>
             </Link>
 
-            <div className="lg:col-span-6 grid sm:grid-cols-2 gap-4">
-              {sideStories.map((story) => (
-                <Link
-                  href={`/news/${story.slug}`}
-                  key={story.id}
-                  className="relative h-[180px] md:h-[197px] rounded-xl overflow-hidden group block bg-radio-dark"
-                >
-                  {story.image_url && (
-                    <img
-                      src={story.image_url}
-                      alt={story.title}
-                      className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
-                    />
-                  )}
-                  <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/30 to-transparent" />
-                  <div className="absolute bottom-0 inset-x-0 p-4 text-white">
-                    <span className="inline-block bg-radio-red text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded mb-1.5">
-                      {story.category}
-                    </span>
-                    <h3 className="font-display text-sm font-bold leading-snug line-clamp-2 group-hover:text-amber-300 transition">
-                      {story.title}
-                    </h3>
-                  </div>
-                </Link>
-              ))}
-            </div>
+            {sideStories.length > 0 && (
+              <div
+                className={`lg:col-span-6 grid gap-4 ${
+                  sideStories.length === 1 ? 'grid-cols-1' : 'sm:grid-cols-2'
+                }`}
+              >
+                {sideStories.map((story) => (
+                  <Link
+                    href={`/news/${story.slug}`}
+                    key={story.id}
+                    className={`relative rounded-xl overflow-hidden group block bg-radio-dark ${
+                      sideStories.length <= 2 ? 'h-[200px] md:h-[410px]' : 'h-[180px] md:h-[197px]'
+                    }`}
+                  >
+                    {story.image_url && (
+                      <img
+                        src={story.image_url}
+                        alt={story.title}
+                        className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+                      />
+                    )}
+                    <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/30 to-transparent" />
+                    <div className="absolute bottom-0 inset-x-0 p-4 text-white">
+                      <span className="inline-block bg-radio-red text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded mb-1.5">
+                        {story.category}
+                      </span>
+                      <h3 className="font-display text-sm font-bold leading-snug line-clamp-2 group-hover:text-amber-300 transition">
+                        {story.title}
+                      </h3>
+                    </div>
+                  </Link>
+                ))}
+              </div>
+            )}
           </div>
         )}
 
@@ -251,10 +268,10 @@ export function EditorialNewsPortal({
                 <div className="flex items-center justify-between pb-4 mb-6 border-b border-gray-100">
                   <h2 className="font-display text-xl font-bold text-radio-dark flex items-center gap-2">
                     <span className="w-1.5 h-6 bg-radio-red rounded-full inline-block" />
-                    Editor&apos;s Pick &amp; Local News
+                    Editor&apos;s Pick &amp; {primaryCategory}
                   </h2>
                   <Link
-                    href="/news?category=Local%20News"
+                    href={`/news?category=${encodeURIComponent(primaryCategory)}`}
                     className="text-xs font-semibold text-radio-red hover:underline"
                   >
                     View All →
@@ -318,13 +335,15 @@ export function EditorialNewsPortal({
               </div>
             )}
 
-            <CategorySection title="Business" category="Business" articles={businessNews} dark />
-            <CategorySection title="Sports" category="Sports" articles={sportsNews} />
-            <CategorySection
-              title="Entertainment"
-              category="Entertainment"
-              articles={entertainmentNews}
-            />
+            {secondarySections.map((sec) => (
+              <CategorySection
+                key={sec.name}
+                title={sec.name}
+                category={sec.name}
+                articles={sec.articles}
+                dark={sec.dark}
+              />
+            ))}
           </div>
 
           {/* Right Sidebar (4 Columns) */}

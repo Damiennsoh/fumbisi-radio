@@ -1,7 +1,6 @@
 import Link from 'next/link';
 import { Calendar, Tag } from 'lucide-react';
-import { getNews } from '@/lib/data';
-import { NEWS_CATEGORIES } from '@/lib/defaults';
+import { getNews, getNewsCategories } from '@/lib/data';
 
 export const dynamic = 'force-dynamic';
 
@@ -11,8 +10,11 @@ export default async function NewsPage({
   searchParams?: { category?: string };
 }) {
   const activeCategory = searchParams?.category || 'All';
-  const articles = await getNews(false, activeCategory);
-  const tabs = ['All', ...NEWS_CATEGORIES];
+  const [articles, categories] = await Promise.all([
+    getNews(false, activeCategory),
+    getNewsCategories(),
+  ]);
+  const tabs = ['All', ...categories];
 
   return (
     <>

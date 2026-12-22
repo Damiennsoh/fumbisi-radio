@@ -18,6 +18,14 @@ export interface SiteSettings {
   updated_at?: string;
 }
 
+export interface NewsCategory {
+  id: string;
+  name: string;
+  slug: string;
+  sort_order: number;
+  created_at?: string;
+}
+
 export interface NewsArticle {
   id: string;
   title: string;

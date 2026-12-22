@@ -1,8 +1,9 @@
 import { createClient } from '@/lib/supabase/server';
-import { DEFAULT_SITE_SETTINGS } from '@/lib/defaults';
+import { DEFAULT_SITE_SETTINGS, NEWS_CATEGORIES } from '@/lib/defaults';
 import type {
   AudioItem,
   NewsArticle,
+  NewsCategory,
   PresenterItem,
   ProgramItem,
   SiteSettings,
@@ -22,6 +23,35 @@ export async function getSiteSettings(): Promise<SiteSettings> {
     return { ...DEFAULT_SITE_SETTINGS, ...data };
   } catch {
     return DEFAULT_SITE_SETTINGS;
+  }
+}
+
+export async function getNewsCategories(): Promise<string[]> {
+  try {
+    const supabase = createClient();
+    if (!supabase) return [...NEWS_CATEGORIES];
+
+    const { data, error } = await supabase
+      .from('news_categories')
+      .select('name')
+      .order('sort_order', { ascending: true })
+      .order('name', { ascending: true });
+
+    if (!error && data && data.length > 0) {
+      return (data as Pick<NewsCategory, 'name'>[]).map((c) => c.name);
+    }
+
+    // Fallback: merge default categories with any distinct categories used in news articles
+    const { data: newsRows } = await supabase.from('news').select('category').eq('published', true);
+    const merged = new Set<string>([...NEWS_CATEGORIES]);
+    if (newsRows) {
+      for (const row of newsRows as { category: string }[]) {
+        if (row.category) merged.add(row.category);
+      }
+    }
+    return Array.from(merged);
+  } catch {
+    return [...NEWS_CATEGORIES];
   }
 }
 

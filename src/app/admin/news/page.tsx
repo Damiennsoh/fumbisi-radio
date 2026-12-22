@@ -1,11 +1,11 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { Pencil, Trash2, X, Plus } from 'lucide-react';
+import { Pencil, Trash2, X, Plus, Tag, Check } from 'lucide-react';
 import { createClient } from '@/lib/supabase/client';
 import { uploadMediaFile } from '@/lib/supabase/storage';
 import { NEWS_CATEGORIES } from '@/lib/defaults';
-import type { NewsArticle } from '@/types/database';
+import type { NewsArticle, NewsCategory } from '@/types/database';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { Button } from '@/components/ui/button';
@@ -25,6 +25,10 @@ const emptyArticle = {
 
 export default function AdminNewsPage() {
   const [articles, setArticles] = useState<NewsArticle[]>([]);
+  const [categories, setCategories] = useState<NewsCategory[]>([]);
+  const [newCategoryName, setNewCategoryName] = useState('');
+  const [editingCatId, setEditingCatId] = useState<string | null>(null);
+  const [editingCatName, setEditingCatName] = useState('');
   const [editingId, setEditingId] = useState<string | null>(null);
   const [form, setForm] = useState(emptyArticle);
   const [uploading, setUploading] = useState(false);
@@ -43,8 +47,32 @@ export default function AdminNewsPage() {
     if (data) setArticles(data as NewsArticle[]);
   };
 
+  const loadCategories = async () => {
+    const supabase = createClient();
+    if (!supabase) return;
+    const { data, error } = await supabase
+      .from('news_categories')
+      .select('*')
+      .order('sort_order', { ascending: true })
+      .order('name', { ascending: true });
+
+    if (!error && data && data.length > 0) {
+      setCategories(data as NewsCategory[]);
+    } else {
+      setCategories(
+        NEWS_CATEGORIES.map((name, idx) => ({
+          id: `default-${idx}`,
+          name,
+          slug: slugify(name),
+          sort_order: idx + 1,
+        }))
+      );
+    }
+  };
+
   useEffect(() => {
     loadArticles();
+    loadCategories();
   }, []);
 
   const slugify = (text: string) =>
@@ -177,13 +205,159 @@ export default function AdminNewsPage() {
     await loadArticles();
   };
 
+  const handleAddCategory = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const name = newCategoryName.trim();
+    if (!name) return;
+    const supabase = createClient();
+    if (!supabase) return;
+    const { error } = await supabase.from('news_categories').insert([
+      {
+        name,
+        slug: slugify(name),
+        sort_order: categories.length + 1,
+      },
+    ]);
+    if (error) {
+      setStatus(`Category error: ${error.message} (Ensure news_categories table exists from supabase/schema.sql)`);
+      return;
+    }
+    setNewCategoryName('');
+    setStatus(`Category "${name}" added!`);
+    await loadCategories();
+  };
+
+  const handleRenameCategory = async (cat: NewsCategory) => {
+    const nextName = editingCatName.trim();
+    if (!nextName || nextName === cat.name) {
+      setEditingCatId(null);
+      return;
+    }
+    const supabase = createClient();
+    if (!supabase) return;
+
+    if (!cat.id.startsWith('default-')) {
+      const { error } = await supabase
+        .from('news_categories')
+        .update({ name: nextName, slug: slugify(nextName) })
+        .eq('id', cat.id);
+      if (error) {
+        setStatus(`Rename error: ${error.message}`);
+        return;
+      }
+    }
+
+    // Update all existing news articles using the old category name
+    await supabase.from('news').update({ category: nextName }).eq('category', cat.name);
+    setEditingCatId(null);
+    setEditingCatName('');
+    setStatus(`Category "${cat.name}" renamed to "${nextName}" across all articles.`);
+    await Promise.all([loadCategories(), loadArticles()]);
+  };
+
+  const handleDeleteCategory = async (cat: NewsCategory) => {
+    const supabase = createClient();
+    if (!supabase || cat.id.startsWith('default-')) return;
+    const { error } = await supabase.from('news_categories').delete().eq('id', cat.id);
+    if (error) {
+      setStatus(`Delete category error: ${error.message}`);
+      return;
+    }
+    await loadCategories();
+  };
+
+  const categoryNames = Array.from(
+    new Set([
+      ...categories.map((c) => c.name),
+      ...(form.category ? [form.category] : []),
+    ])
+  );
+
   return (
     <div className="space-y-8">
       <div>
         <h1 className="font-display text-3xl font-bold text-radio-dark">News &amp; Featured</h1>
         <p className="text-sm text-gray-600 mt-1">
-          Publish news articles, edit stories, and toggle which articles are featured on the homepage.
+          Manage news categories, publish articles, upload multiple photos, and toggle homepage featuring.
         </p>
+      </div>
+
+      {/* Manage Categories */}
+      <div className="bg-white p-6 rounded-2xl shadow-sm border border-gray-200/80 space-y-4">
+        <div className="flex items-center gap-2">
+          <Tag size={18} className="text-radio-red" />
+          <h2 className="font-display text-lg font-bold text-radio-dark">News Categories</h2>
+        </div>
+        <form onSubmit={handleAddCategory} className="flex flex-col sm:flex-row gap-3">
+          <Input
+            placeholder="Add new category (e.g. Agriculture, Education, Health)"
+            value={newCategoryName}
+            onChange={(e) => setNewCategoryName(e.target.value)}
+          />
+          <Button type="submit" className="shrink-0">
+            <Plus size={16} className="mr-1" /> Add Category
+          </Button>
+        </form>
+        <div className="flex flex-wrap gap-2.5 pt-1">
+          {categories.map((cat) => (
+            <div
+              key={cat.id}
+              className="inline-flex items-center gap-2 bg-gray-50 border border-gray-200 rounded-lg px-3 py-1.5 text-sm"
+            >
+              {editingCatId === cat.id ? (
+                <>
+                  <input
+                    value={editingCatName}
+                    onChange={(e) => setEditingCatName(e.target.value)}
+                    className="bg-white border border-gray-300 rounded px-2 py-0.5 text-sm w-36"
+                    autoFocus
+                  />
+                  <button
+                    type="button"
+                    onClick={() => void handleRenameCategory(cat)}
+                    className="text-emerald-700 hover:text-emerald-900"
+                    title="Save category name"
+                  >
+                    <Check size={15} />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setEditingCatId(null)}
+                    className="text-gray-500 hover:text-gray-700"
+                    title="Cancel"
+                  >
+                    <X size={15} />
+                  </button>
+                </>
+              ) : (
+                <>
+                  <span className="font-medium text-radio-dark">{cat.name}</span>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setEditingCatId(cat.id);
+                      setEditingCatName(cat.name);
+                    }}
+                    className="text-gray-500 hover:text-radio-dark"
+                    title="Rename category"
+                  >
+                    <Pencil size={13} />
+                  </button>
+                  {!cat.id.startsWith('default-') && (
+                    <button
+                      type="button"
+                      onClick={() => void handleDeleteCategory(cat)}
+                      className="text-red-500 hover:text-red-700"
+                      title="Delete category"
+                    >
+                      <Trash2 size={13} />
+                    </button>
+                  )}
+                </>
+              )}
+            </div>
+          ))}
+        </div>
       </div>
 
       <form onSubmit={handleSubmit} className="bg-white p-6 rounded-2xl shadow-sm border border-gray-200/80 space-y-4">
@@ -209,7 +383,7 @@ export default function AdminNewsPage() {
             onChange={(e) => setForm({ ...form, category: e.target.value })}
             className="flex h-11 w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm"
           >
-            {NEWS_CATEGORIES.map((cat) => (
+            {categoryNames.map((cat) => (
               <option key={cat} value={cat}>
                 {cat}
               </option>

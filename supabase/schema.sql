@@ -43,7 +43,27 @@ insert into public.site_settings (
   'Fumbisi, Same Building Naa Gamni Oil.Co. Ltd.'
 ) on conflict (id) do nothing;
 
--- 2. News Articles
+-- 2. News Categories
+create table if not exists public.news_categories (
+  id uuid primary key default gen_random_uuid(),
+  name text unique not null,
+  slug text unique not null,
+  sort_order integer not null default 0,
+  created_at timestamptz not null default now()
+);
+
+insert into public.news_categories (name, slug, sort_order) values
+  ('Local News', 'local-news', 1),
+  ('Business', 'business', 2),
+  ('Sports', 'sports', 3),
+  ('Entertainment', 'entertainment', 4)
+on conflict (slug) do nothing;
+
+alter table public.news_categories enable row level security;
+create policy "Public read news_categories" on public.news_categories for select using (true);
+create policy "Admin manage news_categories" on public.news_categories for all using (auth.role() = 'authenticated') with check (auth.role() = 'authenticated');
+
+-- 3. News Articles
 create table if not exists public.news (
   id uuid primary key default gen_random_uuid(),
   title text not null,
