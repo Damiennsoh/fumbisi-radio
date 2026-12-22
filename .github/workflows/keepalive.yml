@@ -1,0 +1,29 @@
+name: Keepalive
+
+# GitHub automatically disables scheduled workflows after 60 days of repository
+# inactivity. This pushes a lightweight commit once a month to reset that timer.
+on:
+  schedule:
+    - cron: '0 0 1 * *' # 00:00 UTC on the 1st of every month
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  keepalive:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Push keepalive commit
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          if [ -n "$(git status --porcelain)" ]; then
+            echo "::error::Worktree is dirty; refusing to create a keepalive commit."
+            exit 1
+          fi
+          git commit --allow-empty -m "chore: monthly keepalive to prevent scheduled workflow auto-disable"
+          git push
