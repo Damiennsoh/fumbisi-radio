@@ -20,6 +20,7 @@ export default function AdminVideosPage() {
   const [editingId, setEditingId] = useState<string | null>(null);
   const [error, setError] = useState('');
   const [saving, setSaving] = useState(false);
+  const [fetchingMeta, setFetchingMeta] = useState(false);
 
   const loadVideos = async () => {
     const supabase = createClient();
@@ -34,6 +35,34 @@ export default function AdminVideosPage() {
   const resetForm = () => {
     setTitle(''); setVideoUrl(''); setThumbnailUrl(''); setDescription('');
     setFeatured(true); setEditingId(null);
+  };
+
+  const handleVideoUrlChange = async (nextUrl: string) => {
+    setVideoUrl(nextUrl);
+    const youtubeId = extractYouTubeId(nextUrl);
+    if (!youtubeId) return;
+
+    if (!thumbnailUrl) {
+      setThumbnailUrl(`https://img.youtube.com/vi/${youtubeId}/hqdefault.jpg`);
+    }
+
+    setFetchingMeta(true);
+    try {
+      const res = await fetch(`/api/youtube-meta?url=${encodeURIComponent(nextUrl)}`);
+      if (res.ok) {
+        const meta = (await res.json()) as { title?: string; thumbnailUrl?: string };
+        if (meta.title && !title.trim()) {
+          setTitle(meta.title);
+        }
+        if (meta.thumbnailUrl && !thumbnailUrl.trim()) {
+          setThumbnailUrl(meta.thumbnailUrl);
+        }
+      }
+    } catch {
+      // Ignore network errors; user can still enter title manually
+    } finally {
+      setFetchingMeta(false);
+    }
   };
 
   const handleThumbnail = async (event: React.ChangeEvent<HTMLInputElement>) => {
@@ -118,7 +147,21 @@ export default function AdminVideosPage() {
         <h2 className="font-display text-lg font-bold text-radio-dark">{editingId ? 'Edit video' : 'Add hosted video'}</h2>
         <div className="grid sm:grid-cols-2 gap-4">
           <label className="space-y-1 text-sm font-medium">Title<Input placeholder="Video title" value={title} onChange={(event) => setTitle(event.target.value)} required maxLength={160} /></label>
-          <label className="space-y-1 text-sm font-medium">Hosted video URL<Input placeholder="YouTube, Dailymotion, or other hosted video URL" type="url" value={videoUrl} onChange={(event) => setVideoUrl(event.target.value)} required /></label>
+          <label className="space-y-1 text-sm font-medium">
+            Hosted video URL
+            <Input
+              placeholder="Paste YouTube or hosted video URL..."
+              type="url"
+              value={videoUrl}
+              onChange={(event) => void handleVideoUrlChange(event.target.value)}
+              required
+            />
+            {fetchingMeta && (
+              <span className="block text-xs text-gray-500">
+                Fetching YouTube title &amp; thumbnail...
+              </span>
+            )}
+          </label>
         </div>
         <div className="grid sm:grid-cols-2 gap-4 items-end">
           <label className="space-y-1 text-sm font-medium">Thumbnail URL<Input placeholder="https://..." type="url" value={thumbnailUrl} onChange={(event) => setThumbnailUrl(event.target.value)} /></label>
