@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import { Pencil, Trash2 } from 'lucide-react';
 import { createClient } from '@/lib/supabase/client';
+import { sortProgramsChronologically } from '@/lib/defaults';
 import type { ProgramItem } from '@/types/database';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
@@ -32,7 +33,7 @@ export default function AdminSchedulePage() {
       .from('programs')
       .select('*')
       .order('sort_order', { ascending: true });
-    if (data) setPrograms(data as ProgramItem[]);
+    if (data) setPrograms(sortProgramsChronologically(data as ProgramItem[]));
   };
 
   useEffect(() => {

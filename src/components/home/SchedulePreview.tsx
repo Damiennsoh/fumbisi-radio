@@ -3,10 +3,7 @@ import { Clock } from 'lucide-react';
 import type { ProgramItem } from '@/types/database';
 
 export function SchedulePreview({ programs }: { programs: ProgramItem[] }) {
-  const todayName = new Date().toLocaleDateString('en-US', { weekday: 'long' });
-  const todaysPrograms = programs.filter((p) => p.day_of_week === todayName);
-  const otherPrograms = programs.filter((p) => p.day_of_week !== todayName);
-  const displayPrograms = [...todaysPrograms, ...otherPrograms].slice(0, 5);
+  const displayPrograms = programs.slice(0, 5);
   const hasMore = programs.length > displayPrograms.length;
 
   return (

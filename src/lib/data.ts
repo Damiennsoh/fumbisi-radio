@@ -1,5 +1,5 @@
 import { createClient } from '@/lib/supabase/server';
-import { DEFAULT_SITE_SETTINGS, NEWS_CATEGORIES } from '@/lib/defaults';
+import { DEFAULT_SITE_SETTINGS, NEWS_CATEGORIES, sortProgramsChronologically } from '@/lib/defaults';
 import type {
   AudioItem,
   NewsArticle,
@@ -89,7 +89,7 @@ export async function getPrograms(): Promise<ProgramItem[]> {
     const supabase = createClient();
     if (!supabase) return [];
     const { data, error } = await supabase.from('programs').select('*').order('sort_order', { ascending: true }).order('created_at', { ascending: true });
-    return error || !data ? [] : (data as ProgramItem[]);
+    return error || !data ? [] : sortProgramsChronologically(data as ProgramItem[]);
   } catch {
     return [];
   }
