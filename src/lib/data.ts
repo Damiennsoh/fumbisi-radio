@@ -1,5 +1,6 @@
 import { createClient } from '@/lib/supabase/server';
 import { DEFAULT_SITE_SETTINGS, NEWS_CATEGORIES, sortProgramsChronologically } from '@/lib/defaults';
+import { normalizeGalleryImages } from '@/lib/news';
 import type {
   AudioItem,
   NewsArticle,
@@ -67,7 +68,11 @@ export async function getNews(onlyFeatured = false, category?: string): Promise<
     if (onlyFeatured) query = query.eq('featured_on_home', true).limit(7);
     if (category && category !== 'All') query = query.eq('category', category);
     const { data, error } = await query;
-    return error || !data ? [] : (data as NewsArticle[]);
+    if (error || !data) return [];
+    return (data as NewsArticle[]).map((a) => ({
+      ...a,
+      gallery_images: normalizeGalleryImages(a.gallery_images),
+    }));
   } catch {
     return [];
   }
@@ -78,7 +83,9 @@ export async function getNewsBySlug(slug: string): Promise<NewsArticle | null> {
     const supabase = createClient();
     if (!supabase) return null;
     const { data, error } = await supabase.from('news').select('*').eq('slug', slug).eq('published', true).maybeSingle();
-    return error || !data ? null : (data as NewsArticle);
+    if (error || !data) return null;
+    const article = data as NewsArticle;
+    return { ...article, gallery_images: normalizeGalleryImages(article.gallery_images) };
   } catch {
     return null;
   }

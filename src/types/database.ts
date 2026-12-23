@@ -26,6 +26,13 @@ export interface NewsCategory {
   created_at?: string;
 }
 
+export interface NewsGalleryImage {
+  url: string;
+  caption?: string;
+  /** Insert after this 1-based paragraph. 0 = right under the headline image; null/undefined = end gallery. */
+  position?: number | null;
+}
+
 export interface NewsArticle {
   id: string;
   title: string;
@@ -34,7 +41,7 @@ export interface NewsArticle {
   excerpt: string;
   content: string;
   image_url: string;
-  gallery_images?: string[];
+  gallery_images?: NewsGalleryImage[];
   author: string;
   featured_on_home: boolean;
   published: boolean;

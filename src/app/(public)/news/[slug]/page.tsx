@@ -1,15 +1,40 @@
+import { Fragment } from 'react';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { Calendar, Tag, User, ArrowLeft } from 'lucide-react';
 import { getNewsBySlug } from '@/lib/data';
+import { anchorGalleryImages, splitParagraphs } from '@/lib/news';
+import type { NewsGalleryImage } from '@/types/database';
 
 export const dynamic = 'force-dynamic';
+
+function StoryImage({ img, title }: { img: NewsGalleryImage; title: string }) {
+  return (
+    <figure className="my-8">
+      <div className="rounded-2xl overflow-hidden bg-gray-200">
+        <img
+          src={img.url}
+          alt={img.caption || title}
+          className="w-full h-auto object-cover"
+        />
+      </div>
+      {img.caption && (
+        <figcaption className="mt-3 text-sm text-gray-500 italic text-center">
+          {img.caption}
+        </figcaption>
+      )}
+    </figure>
+  );
+}
 
 export default async function NewsDetailPage({ params }: { params: { slug: string } }) {
   const article = await getNewsBySlug(params.slug);
   if (!article) {
     notFound();
   }
+
+  const paragraphs = splitParagraphs(article.content || article.excerpt || '');
+  const { top, end, after } = anchorGalleryImages(article.gallery_images ?? [], paragraphs.length);
 
   return (
     <>
@@ -53,30 +78,54 @@ export default async function NewsDetailPage({ params }: { params: { slug: strin
               />
             </div>
           )}
-          <div className="prose prose-lg max-w-none text-gray-700 space-y-6 whitespace-pre-line">
-            {article.content || article.excerpt}
-          </div>
 
-          {Array.isArray(article.gallery_images) && article.gallery_images.length > 0 && (
+          {top.map((img, idx) => (
+            <StoryImage key={`top-${idx}`} img={img} title={article.title} />
+          ))}
+
+          {paragraphs.length > 0 ? (
+            <div className="prose prose-lg max-w-none text-gray-700">
+              {paragraphs.map((paragraph, i) => (
+                <Fragment key={i}>
+                  <p>{paragraph}</p>
+                  {(after.get(i + 1) ?? []).map((img, j) => (
+                    <StoryImage key={`after-${i}-${j}`} img={img} title={article.title} />
+                  ))}
+                </Fragment>
+              ))}
+            </div>
+          ) : (
+            <div className="prose prose-lg max-w-none text-gray-700 whitespace-pre-line">
+              {article.content || article.excerpt}
+            </div>
+          )}
+
+          {end.length > 0 && (
             <div className="mt-12 pt-8 border-t border-gray-200">
               <h2 className="font-display text-2xl font-bold text-radio-dark mb-6">
                 Story Photo Gallery
               </h2>
-              <div className="grid sm:grid-cols-2 md:grid-cols-3 gap-4">
-                {article.gallery_images.map((imgUrl, idx) => (
-                  <a
-                    key={`${imgUrl}-${idx}`}
-                    href={imgUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="group block aspect-[4/3] rounded-xl overflow-hidden bg-gray-100 border border-gray-200"
-                  >
-                    <img
-                      src={imgUrl}
-                      alt={`${article.title} - angle ${idx + 1}`}
-                      className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
-                    />
-                  </a>
+              <div className="grid sm:grid-cols-2 md:grid-cols-3 gap-6">
+                {end.map((img, idx) => (
+                  <figure key={`end-${idx}`}>
+                    <a
+                      href={img.url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="group block aspect-[4/3] rounded-xl overflow-hidden bg-gray-100 border border-gray-200"
+                    >
+                      <img
+                        src={img.url}
+                        alt={img.caption || `${article.title} - photo ${idx + 1}`}
+                        className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                      />
+                    </a>
+                    {img.caption && (
+                      <figcaption className="mt-2 text-sm text-gray-500 italic">
+                        {img.caption}
+                      </figcaption>
+                    )}
+                  </figure>
                 ))}
               </div>
             </div>

@@ -5,7 +5,8 @@ import { Pencil, Trash2, X, Plus, Tag, Check } from 'lucide-react';
 import { createClient } from '@/lib/supabase/client';
 import { uploadMediaFile } from '@/lib/supabase/storage';
 import { NEWS_CATEGORIES } from '@/lib/defaults';
-import type { NewsArticle, NewsCategory } from '@/types/database';
+import type { NewsArticle, NewsCategory, NewsGalleryImage } from '@/types/database';
+import { normalizeGalleryImages, splitParagraphs } from '@/lib/news';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { Button } from '@/components/ui/button';
@@ -17,7 +18,7 @@ const emptyArticle = {
   excerpt: '',
   content: '',
   image_url: '',
-  gallery_images: [] as string[],
+  gallery_images: [] as NewsGalleryImage[],
   author: 'Station Admin',
   featured_on_home: true,
   published: true,
@@ -105,7 +106,10 @@ export default function AdminNewsPage() {
       const urls = await Promise.all(files.map((f) => uploadMediaFile(f, 'news/gallery')));
       setForm((prev) => ({
         ...prev,
-        gallery_images: [...prev.gallery_images, ...urls],
+        gallery_images: [
+          ...prev.gallery_images,
+          ...urls.map((url) => ({ url, caption: '', position: null })),
+        ],
       }));
     } catch (err) {
       setStatus(err instanceof Error ? err.message : 'Gallery upload failed');
@@ -119,7 +123,7 @@ export default function AdminNewsPage() {
     if (!trimmed) return;
     setForm((prev) => ({
       ...prev,
-      gallery_images: [...prev.gallery_images, trimmed],
+      gallery_images: [...prev.gallery_images, { url: trimmed, caption: '', position: null }],
     }));
     setExtraImageUrl('');
   };
@@ -128,6 +132,15 @@ export default function AdminNewsPage() {
     setForm((prev) => ({
       ...prev,
       gallery_images: prev.gallery_images.filter((_, i) => i !== index),
+    }));
+  };
+
+  const updateGalleryField = (index: number, patch: Partial<NewsGalleryImage>) => {
+    setForm((prev) => ({
+      ...prev,
+      gallery_images: prev.gallery_images.map((img, i) =>
+        i === index ? { ...img, ...patch } : img
+      ),
     }));
   };
 
@@ -181,7 +194,7 @@ export default function AdminNewsPage() {
       excerpt: article.excerpt,
       content: article.content,
       image_url: article.image_url,
-      gallery_images: Array.isArray(article.gallery_images) ? article.gallery_images : [],
+      gallery_images: normalizeGalleryImages(article.gallery_images),
       author: article.author,
       featured_on_home: article.featured_on_home,
       published: article.published,
@@ -272,6 +285,10 @@ export default function AdminNewsPage() {
       ...(form.category ? [form.category] : []),
     ])
   );
+
+  // Live paragraph count from the article body, used to build the per-image
+  // "Appears after paragraph N" placement options.
+  const paragraphCount = splitParagraphs(form.content).length;
 
   return (
     <div className="space-y-8">
@@ -407,7 +424,21 @@ export default function AdminNewsPage() {
           </label>
         </div>
 
-        {/* Multiple Vantage-Point Images */}
+        <Textarea
+          rows={2}
+          placeholder="Short excerpt..."
+          value={form.excerpt}
+          onChange={(e) => setForm({ ...form, excerpt: e.target.value })}
+        />
+        <Textarea
+          rows={8}
+          placeholder="Full article content... Separate each paragraph with a blank line so images can be placed between them."
+          value={form.content}
+          onChange={(e) => setForm({ ...form, content: e.target.value })}
+          required
+        />
+
+        {/* Multiple Vantage-Point Images with captions and mid-article placement */}
         <div className="rounded-xl border border-gray-200 p-4 space-y-3 bg-gray-50/60">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
             <div>
@@ -415,7 +446,7 @@ export default function AdminNewsPage() {
                 Additional Story Images (Multiple Angles)
               </div>
               <div className="text-xs text-gray-500">
-                Upload multiple photos from different vantage points within this news story.
+                Add a caption to each photo and choose where it appears within the story.
               </div>
             </div>
             <label className="inline-flex items-center justify-center gap-1.5 px-3 py-1.5 bg-white border border-gray-300 rounded-lg text-xs font-semibold cursor-pointer hover:bg-gray-50 shrink-0">
@@ -440,36 +471,69 @@ export default function AdminNewsPage() {
             </Button>
           </div>
           {form.gallery_images.length > 0 && (
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-1">
-              {form.gallery_images.map((url, idx) => (
-                <div key={`${url}-${idx}`} className="relative group rounded-lg overflow-hidden border border-gray-200 bg-white">
-                  <img src={url} alt={`Angle ${idx + 1}`} className="h-24 w-full object-cover" />
-                  <button
-                    type="button"
-                    onClick={() => removeGalleryImage(idx)}
-                    aria-label="Remove image"
-                    className="absolute top-1.5 right-1.5 w-6 h-6 rounded-full bg-black/70 text-white flex items-center justify-center hover:bg-radio-red transition"
-                  >
-                    <X size={13} />
-                  </button>
+            <div className="space-y-3 pt-1">
+              {form.gallery_images.map((img, idx) => (
+                <div
+                  key={idx}
+                  className="flex flex-col sm:flex-row gap-3 rounded-lg border border-gray-200 bg-white p-3"
+                >
+                  <div className="relative shrink-0">
+                    <img
+                      src={img.url}
+                      alt={`Story image ${idx + 1}`}
+                      className="h-24 w-32 rounded-md object-cover border border-gray-200"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => removeGalleryImage(idx)}
+                      aria-label="Remove image"
+                      className="absolute -top-1.5 -right-1.5 w-6 h-6 rounded-full bg-black/70 text-white flex items-center justify-center hover:bg-radio-red transition"
+                    >
+                      <X size={13} />
+                    </button>
+                  </div>
+                  <div className="flex-1 min-w-0 space-y-2">
+                    <Input
+                      placeholder="Caption for this image (optional)"
+                      value={img.caption ?? ''}
+                      onChange={(e) => updateGalleryField(idx, { caption: e.target.value })}
+                    />
+                    <label className="flex items-center gap-2 text-xs text-gray-600">
+                      <span className="shrink-0 font-medium">Appears after:</span>
+                      <select
+                        value={
+                          img.position === null || img.position === undefined
+                            ? ''
+                            : String(img.position)
+                        }
+                        onChange={(e) =>
+                          updateGalleryField(idx, {
+                            position: e.target.value === '' ? null : Number(e.target.value),
+                          })
+                        }
+                        className="flex-1 h-9 min-w-0 rounded-lg border border-gray-300 bg-white px-2 text-sm"
+                      >
+                        <option value="">End of article (default)</option>
+                        <option value="0">Top — right under the headline image</option>
+                        {Array.from({ length: paragraphCount }, (_, i) => (
+                          <option key={i + 1} value={String(i + 1)}>
+                            After paragraph {i + 1}
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+                  </div>
                 </div>
               ))}
             </div>
           )}
+          {form.gallery_images.length > 0 && paragraphCount === 0 && (
+            <p className="text-xs text-amber-700">
+              Tip: write the article content above (with a blank line between paragraphs) to unlock
+              mid-article placement options.
+            </p>
+          )}
         </div>
-        <Textarea
-          rows={2}
-          placeholder="Short excerpt..."
-          value={form.excerpt}
-          onChange={(e) => setForm({ ...form, excerpt: e.target.value })}
-        />
-        <Textarea
-          rows={5}
-          placeholder="Full article content..."
-          value={form.content}
-          onChange={(e) => setForm({ ...form, content: e.target.value })}
-          required
-        />
         <div className="flex flex-wrap gap-6 text-sm">
           <label className="inline-flex items-center gap-2 cursor-pointer">
             <input
