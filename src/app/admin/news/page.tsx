@@ -37,6 +37,12 @@ export default function AdminNewsPage() {
   const [extraImageUrl, setExtraImageUrl] = useState('');
   const [saving, setSaving] = useState(false);
   const [status, setStatus] = useState('');
+  const [statusType, setStatusType] = useState<'info' | 'success' | 'error'>('info');
+
+  const flash = (message: string, type: 'info' | 'success' | 'error' = 'info') => {
+    setStatus(message);
+    setStatusType(type);
+  };
 
   const loadArticles = async () => {
     const supabase = createClient();
@@ -91,7 +97,7 @@ export default function AdminNewsPage() {
       const url = await uploadMediaFile(file, 'news');
       setForm((prev) => ({ ...prev, image_url: url }));
     } catch (err) {
-      setStatus(err instanceof Error ? err.message : 'Upload failed');
+      flash(err instanceof Error ? err.message : 'Upload failed', 'error');
     } finally {
       setUploading(false);
     }
@@ -101,7 +107,7 @@ export default function AdminNewsPage() {
     const files = Array.from(e.target.files || []);
     if (files.length === 0) return;
     setUploadingGallery(true);
-    setStatus('');
+    flash('');
     try {
       const urls = await Promise.all(files.map((f) => uploadMediaFile(f, 'news/gallery')));
       setForm((prev) => ({
@@ -112,7 +118,7 @@ export default function AdminNewsPage() {
         ],
       }));
     } catch (err) {
-      setStatus(err instanceof Error ? err.message : 'Gallery upload failed');
+      flash(err instanceof Error ? err.message : 'Gallery upload failed', 'error');
     } finally {
       setUploadingGallery(false);
     }
@@ -149,7 +155,7 @@ export default function AdminNewsPage() {
     const supabase = createClient();
     if (!supabase) return;
     setSaving(true);
-    setStatus('');
+    flash('');
 
     const payload = {
       ...form,
@@ -162,24 +168,30 @@ export default function AdminNewsPage() {
       : await supabase.from('news').insert([payload]);
 
     if (error && error.message.includes('gallery_images')) {
+      // The database is missing the gallery_images column. Save the article
+      // without the extra images, but surface a loud, actionable error so the
+      // admin knows the images and captions were NOT stored.
       const { gallery_images: _omit, ...fallbackPayload } = payload;
       const retry = editingId
         ? await supabase.from('news').update(fallbackPayload).eq('id', editingId)
         : await supabase.from('news').insert([fallbackPayload]);
       if (retry.error) {
-        setStatus(`Error: ${retry.error.message}`);
+        flash(`Error: ${retry.error.message}`, 'error');
       } else {
         setForm(emptyArticle);
         setEditingId(null);
-        setStatus('Saved (run supabase/schema.sql to enable multi-image gallery_images column).');
+        flash(
+          'Not saved: the extra images and their captions were dropped because the database is missing the "gallery_images" column. Run this in the Supabase SQL Editor, then re-add the images: alter table public.news add column if not exists gallery_images jsonb not null default \'[]\'::jsonb;',
+          'error'
+        );
         await loadArticles();
       }
     } else if (error) {
-      setStatus(`Error: ${error.message}`);
+      flash(`Error: ${error.message}`, 'error');
     } else {
       setForm(emptyArticle);
       setEditingId(null);
-      setStatus(editingId ? 'Article updated!' : 'Article published!');
+      flash(editingId ? 'Article updated!' : 'Article published!', 'success');
       await loadArticles();
     }
     setSaving(false);
@@ -232,11 +244,11 @@ export default function AdminNewsPage() {
       },
     ]);
     if (error) {
-      setStatus(`Category error: ${error.message} (Ensure news_categories table exists from supabase/schema.sql)`);
+      flash(`Category error: ${error.message} (Ensure news_categories table exists from supabase/schema.sql)`, 'error');
       return;
     }
     setNewCategoryName('');
-    setStatus(`Category "${name}" added!`);
+    flash(`Category "${name}" added!`, 'success');
     await loadCategories();
   };
 
@@ -255,7 +267,7 @@ export default function AdminNewsPage() {
         .update({ name: nextName, slug: slugify(nextName) })
         .eq('id', cat.id);
       if (error) {
-        setStatus(`Rename error: ${error.message}`);
+        flash(`Rename error: ${error.message}`, 'error');
         return;
       }
     }
@@ -264,7 +276,7 @@ export default function AdminNewsPage() {
     await supabase.from('news').update({ category: nextName }).eq('category', cat.name);
     setEditingCatId(null);
     setEditingCatName('');
-    setStatus(`Category "${cat.name}" renamed to "${nextName}" across all articles.`);
+    flash(`Category "${cat.name}" renamed to "${nextName}" across all articles.`, 'success');
     await Promise.all([loadCategories(), loadArticles()]);
   };
 
@@ -273,7 +285,7 @@ export default function AdminNewsPage() {
     if (!supabase || cat.id.startsWith('default-')) return;
     const { error } = await supabase.from('news_categories').delete().eq('id', cat.id);
     if (error) {
-      setStatus(`Delete category error: ${error.message}`);
+      flash(`Delete category error: ${error.message}`, 'error');
       return;
     }
     await loadCategories();
@@ -554,7 +566,19 @@ export default function AdminNewsPage() {
             Published
           </label>
         </div>
-        {status && <p className="text-sm text-gray-700">{status}</p>}
+        {status && (
+          <p
+            className={`text-sm ${
+              statusType === 'error'
+                ? 'text-red-600 font-medium'
+                : statusType === 'success'
+                ? 'text-emerald-700 font-medium'
+                : 'text-gray-700'
+            }`}
+          >
+            {status}
+          </p>
+        )}
         <div className="flex gap-3">
           <Button type="submit" disabled={saving}>
             {saving ? 'Saving...' : editingId ? 'Update Article' : 'Publish Article'}
