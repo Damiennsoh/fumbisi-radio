@@ -120,6 +120,7 @@ export default function AdminAudiencePage() {
   }, []);
 
   const maxDaily = Math.max(1, ...daily.map((d) => d.views));
+  const labelStep = Math.max(1, Math.ceil(daily.length / 12));
   const maxCountry = Math.max(1, ...countries.map((c) => c.views));
   const maxDevice = Math.max(1, ...devices.map((d) => d.views));
   const maxSource = Math.max(1, ...sources.map((s) => s.views));
@@ -219,18 +220,18 @@ export default function AdminAudiencePage() {
           </p>
         ) : (
           <div className="flex items-end gap-1 h-44">
-            {daily.map((d) => (
+            {daily.map((d, i) => (
               <div key={d.day} className="flex-1 flex flex-col items-center justify-end gap-1 group">
                 <div className="text-[10px] text-gray-400 opacity-0 group-hover:opacity-100">
                   {d.views}
                 </div>
                 <div
-                  className="w-full rounded-t bg-radio-red/80 hover:bg-radio-red transition"
+                  className="w-full max-w-[40px] rounded-t bg-radio-red/80 hover:bg-radio-red transition"
                   style={{ height: `${Math.max(3, (d.views / maxDaily) * 140)}px` }}
                   title={`${fmtDay(d.day)} — ${d.views} views, ${d.visitors} visitors`}
                 />
-                <div className="text-[9px] text-gray-400 rotate-0 hidden sm:block">
-                  {fmtDay(d.day)}
+                <div className="text-[9px] text-gray-400 hidden sm:block h-3">
+                  {i % labelStep === 0 ? fmtDay(d.day) : ''}
                 </div>
               </div>
             ))}
