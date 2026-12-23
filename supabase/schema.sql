@@ -199,3 +199,168 @@ insert into public.news (title, slug, category, excerpt, content, image_url, aut
   ('Fumbisi United Advances to Upper East District Gala Semifinals', 'fumbisi-united-advances-upper-east-gala-semifinals', 'Sports', 'A dramatic second-half brace secures a 2-1 victory for Fumbisi United in front of a packed home crowd.', 'Fumbisi United thrilled home supporters with a disciplined second-half comeback.', 'https://images.unsplash.com/photo-1574629810360-7efbbe195018?w=1000&q=80', 'Sports Desk', true, true, '2026-12-20T16:00:00Z'),
   ('Builsa Cultural Drumming & Dance Night Lights Up Fumbisi', 'builsa-cultural-drumming-dance-night-fumbisi', 'Entertainment', 'Traditional ensembles and young spoken-word artists celebrate Builsa heritage at the end-of-year showcase.', 'Families and visitors gathered for an evening of talking drums, traditional dance, and storytelling.', 'https://images.unsplash.com/photo-1511671782779-c97d3d27a1d4?w=1000&q=80', 'Entertainment Desk', true, true, '2026-12-19T20:00:00Z')
 on conflict (slug) do nothing;
+
+-- =====================================================================
+-- 9. Website Audience Analytics (free, first-party)
+-- Logs anonymous page views and exposes admin-only aggregation helpers.
+-- No IP addresses are stored. Country/region/city are read from Vercel's
+-- free request headers (x-vercel-ip-*). This whole section is safe to
+-- re-run and can be pasted on its own into the Supabase SQL editor.
+-- =====================================================================
+
+create table if not exists public.page_views (
+  id bigint generated always as identity primary key,
+  path text not null default '/',
+  referrer text,
+  source text,
+  country text,
+  region text,
+  city text,
+  device text,
+  browser text,
+  os text,
+  visitor_id text,
+  session_id text,
+  created_at timestamptz not null default now()
+);
+
+create index if not exists page_views_created_at_idx on public.page_views (created_at desc);
+create index if not exists page_views_path_idx on public.page_views (path);
+create index if not exists page_views_visitor_idx on public.page_views (visitor_id);
+
+alter table public.page_views enable row level security;
+
+do $$
+begin
+  if not exists (select 1 from pg_policies where schemaname = 'public' and tablename = 'page_views' and policyname = 'Public insert page_views') then
+    create policy "Public insert page_views" on public.page_views for insert with check (true);
+  end if;
+  if not exists (select 1 from pg_policies where schemaname = 'public' and tablename = 'page_views' and policyname = 'Admin read page_views') then
+    create policy "Admin read page_views" on public.page_views for select using (auth.role() = 'authenticated');
+  end if;
+  if not exists (select 1 from pg_policies where schemaname = 'public' and tablename = 'page_views' and policyname = 'Admin manage page_views') then
+    create policy "Admin manage page_views" on public.page_views for all using (auth.role() = 'authenticated') with check (auth.role() = 'authenticated');
+  end if;
+end $$;
+
+-- Aggregation helpers (read-only, run as the caller and respect RLS).
+create or replace function public.analytics_overview(days int default 30)
+returns table (total_views bigint, unique_visitors bigint, returning_visitors bigint, countries bigint)
+language sql stable
+as $$
+  with period as (
+    select * from public.page_views
+    where created_at >= now() - (days * interval '1 day')
+  )
+  select
+    (select count(*) from period)::bigint as total_views,
+    (select count(distinct visitor_id) from period)::bigint as unique_visitors,
+    (select count(*) from (
+        select visitor_id from period
+        where visitor_id is not null
+        group by visitor_id
+        having count(distinct date_trunc('day', created_at)) > 1
+    ) r)::bigint as returning_visitors,
+    (select count(distinct country) from period where country is not null and country <> '')::bigint as countries;
+$$;
+
+create or replace function public.analytics_daily(days int default 30)
+returns table (day date, views bigint, visitors bigint)
+language sql stable
+as $$
+  select date_trunc('day', pv.created_at)::date as day,
+         count(*)::bigint as views,
+         count(distinct pv.visitor_id)::bigint as visitors
+  from public.page_views pv
+  where pv.created_at >= now() - (days * interval '1 day')
+  group by 1
+  order by 1;
+$$;
+
+create or replace function public.analytics_by_country(days int default 30, max_rows int default 12)
+returns table (country text, views bigint, visitors bigint)
+language sql stable
+as $$
+  select coalesce(nullif(pv.country, ''), 'Unknown') as country,
+         count(*)::bigint as views,
+         count(distinct pv.visitor_id)::bigint as visitors
+  from public.page_views pv
+  where pv.created_at >= now() - (days * interval '1 day')
+  group by 1
+  order by views desc
+  limit max_rows;
+$$;
+
+create or replace function public.analytics_top_pages(days int default 30, max_rows int default 10)
+returns table (path text, views bigint, visitors bigint)
+language sql stable
+as $$
+  select pv.path,
+         count(*)::bigint as views,
+         count(distinct pv.visitor_id)::bigint as visitors
+  from public.page_views pv
+  where pv.created_at >= now() - (days * interval '1 day')
+  group by pv.path
+  order by views desc
+  limit max_rows;
+$$;
+
+create or replace function public.analytics_by_device(days int default 30)
+returns table (device text, views bigint)
+language sql stable
+as $$
+  select coalesce(nullif(pv.device, ''), 'Unknown') as device,
+         count(*)::bigint as views
+  from public.page_views pv
+  where pv.created_at >= now() - (days * interval '1 day')
+  group by 1
+  order by views desc;
+$$;
+
+create or replace function public.analytics_by_source(days int default 30, max_rows int default 8)
+returns table (source text, views bigint)
+language sql stable
+as $$
+  select coalesce(nullif(pv.source, ''), 'Direct') as source,
+         count(*)::bigint as views
+  from public.page_views pv
+  where pv.created_at >= now() - (days * interval '1 day')
+  group by 1
+  order by views desc
+  limit max_rows;
+$$;
+
+create or replace function public.analytics_realtime(minutes int default 5)
+returns table (active_visitors bigint)
+language sql stable
+as $$
+  select count(distinct pv.visitor_id)::bigint as active_visitors
+  from public.page_views pv
+  where pv.created_at >= now() - (minutes * interval '1 minute');
+$$;
+
+-- Optional manual retention prune (keeps storage well within the free tier).
+create or replace function public.prune_page_views(keep_days int default 180)
+returns void
+language sql
+as $$
+  delete from public.page_views where created_at < now() - (keep_days * interval '1 day');
+$$;
+
+-- Only signed-in administrators may call the aggregation helpers.
+revoke all on function public.analytics_overview(int) from public, anon;
+revoke all on function public.analytics_daily(int) from public, anon;
+revoke all on function public.analytics_by_country(int, int) from public, anon;
+revoke all on function public.analytics_top_pages(int, int) from public, anon;
+revoke all on function public.analytics_by_device(int) from public, anon;
+revoke all on function public.analytics_by_source(int, int) from public, anon;
+revoke all on function public.analytics_realtime(int) from public, anon;
+
+grant execute on function public.analytics_overview(int) to authenticated;
+grant execute on function public.analytics_daily(int) to authenticated;
+grant execute on function public.analytics_by_country(int, int) to authenticated;
+grant execute on function public.analytics_top_pages(int, int) to authenticated;
+grant execute on function public.analytics_by_device(int) to authenticated;
+grant execute on function public.analytics_by_source(int, int) to authenticated;
+grant execute on function public.analytics_realtime(int) to authenticated;
+grant execute on function public.prune_page_views(int) to authenticated;

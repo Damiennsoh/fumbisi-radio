@@ -5,6 +5,7 @@ import { usePathname, useRouter } from 'next/navigation';
 import { useState } from 'react';
 import {
   LayoutDashboard,
+  BarChart3,
   Mail,
   Newspaper,
   CalendarDays,
@@ -22,6 +23,7 @@ import { createClient } from '@/lib/supabase/client';
 
 const navItems = [
   { href: '/admin/dashboard', label: 'Dashboard', icon: LayoutDashboard },
+  { href: '/admin/audience', label: 'Audience', icon: BarChart3 },
   { href: '/admin/messages', label: 'Messages', icon: Mail },
   { href: '/admin/news', label: 'News & Featured', icon: Newspaper },
   { href: '/admin/schedule', label: 'Program Schedule', icon: CalendarDays },

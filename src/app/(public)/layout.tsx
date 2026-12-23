@@ -1,5 +1,6 @@
 import { Header } from '@/components/layout/Header';
 import { ListenLiveProvider } from '@/components/layout/ListenLiveBar';
+import { VisitorTracker } from '@/components/analytics/VisitorTracker';
 import { getAudios, getSiteSettings } from '@/lib/data';
 
 export const dynamic = 'force-dynamic';
@@ -16,6 +17,7 @@ export default async function PublicLayout({ children }: { children: React.React
     >
       <Header settings={settings} />
       <main className="min-h-screen">{children}</main>
+      <VisitorTracker />
     </ListenLiveProvider>
   );
 }
