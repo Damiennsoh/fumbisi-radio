@@ -11,11 +11,12 @@ export const dynamic = 'force-dynamic';
 function StoryImage({ img, title }: { img: NewsGalleryImage; title: string }) {
   return (
     <figure className="my-8">
-      <div className="rounded-2xl overflow-hidden bg-gray-200">
+      <div className="rounded-2xl overflow-hidden bg-gray-100">
         <img
           src={img.url}
           alt={img.caption || title}
-          className="w-full h-auto object-cover"
+          loading="lazy"
+          className="block w-full max-h-[500px] object-contain"
         />
       </div>
       {img.caption && (
