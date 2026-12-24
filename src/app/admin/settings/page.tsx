@@ -8,13 +8,14 @@ import type { SiteSettings } from '@/types/database';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { Button } from '@/components/ui/button';
+import { useToast } from '@/components/ui/toast';
 
 export default function AdminSettingsPage() {
   const [form, setForm] = useState<SiteSettings>(DEFAULT_SITE_SETTINGS);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [uploading, setUploading] = useState(false);
-  const [status, setStatus] = useState('');
+  const { success, error: toastError, info } = useToast();
 
   useEffect(() => {
     const load = async () => {
@@ -34,13 +35,12 @@ export default function AdminSettingsPage() {
     const file = e.target.files?.[0];
     if (!file) return;
     setUploading(true);
-    setStatus('');
     try {
       const url = await uploadMediaFile(file, 'hero');
       setForm((prev) => ({ ...prev, hero_image_url: url }));
-      setStatus('Hero image uploaded. Click "Save Changes" to publish.');
+      info('Hero image uploaded. Click "Save Changes" to publish.');
     } catch (err) {
-      setStatus(err instanceof Error ? err.message : 'Upload failed');
+      toastError(err instanceof Error ? err.message : 'Upload failed');
     } finally {
       setUploading(false);
     }
@@ -49,10 +49,9 @@ export default function AdminSettingsPage() {
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
     setSaving(true);
-    setStatus('');
     const supabase = createClient();
     if (!supabase) {
-      setStatus('Supabase is not configured.');
+      toastError('Supabase is not configured.');
       setSaving(false);
       return;
     }
@@ -64,15 +63,15 @@ export default function AdminSettingsPage() {
       const retry = await supabase
         .from('site_settings')
         .upsert({ ...rest, id: 1, updated_at: new Date().toISOString() });
-      setStatus(
-        retry.error
-          ? `Error: ${retry.error.message}`
-          : 'Settings saved! (Run supabase/schema.sql to enable the live_stream_url column.)'
-      );
+      if (retry.error) {
+        toastError(`Error: ${retry.error.message}`);
+      } else {
+        info('Settings saved! (Run supabase/schema.sql to enable the live_stream_url column.)');
+      }
     } else if (error) {
-      setStatus(`Error: ${error.message}`);
+      toastError(`Error: ${error.message}`);
     } else {
-      setStatus('Settings saved successfully! Refresh the public site to see updates.');
+      success('Settings saved successfully! Refresh the public site to see updates.');
     }
     setSaving(false);
   };
@@ -247,12 +246,6 @@ export default function AdminSettingsPage() {
             When set, clicking &quot;Listen Live&quot; in the navbar streams real-time audio. When blank, it falls back to your latest Audio &amp; Podcasts broadcast.
           </p>
         </div>
-
-        {status && (
-          <p className="text-sm bg-gray-50 border border-gray-200 rounded-lg p-3 text-gray-700">
-            {status}
-          </p>
-        )}
 
         <Button type="submit" disabled={saving}>
           {saving ? 'Saving...' : 'Save Changes'}

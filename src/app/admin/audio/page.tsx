@@ -8,6 +8,7 @@ import type { AudioItem } from '@/types/database';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { Button } from '@/components/ui/button';
+import { useToast } from '@/components/ui/toast';
 
 export default function AdminAudioPage() {
   const [audios, setAudios] = useState<AudioItem[]>([]);
@@ -18,7 +19,7 @@ export default function AdminAudioPage() {
   const [description, setDescription] = useState('');
   const [uploading, setUploading] = useState(false);
   const [saving, setSaving] = useState(false);
-  const [status, setStatus] = useState('');
+  const { success, error: toastError, info } = useToast();
 
   const loadAudios = async () => {
     const supabase = createClient();
@@ -38,13 +39,12 @@ export default function AdminAudioPage() {
     const file = e.target.files?.[0];
     if (!file) return;
     setUploading(true);
-    setStatus('');
     try {
       const url = await uploadMediaFile(file, 'audio');
       setAudioUrl(url);
-      setStatus('Audio file uploaded! Click "Publish Audio" to save.');
+      info('Audio file uploaded! Click "Publish Audio" to save.');
     } catch (err) {
-      setStatus(err instanceof Error ? err.message : 'Upload failed');
+      toastError(err instanceof Error ? err.message : 'Upload failed');
     } finally {
       setUploading(false);
     }
@@ -55,7 +55,6 @@ export default function AdminAudioPage() {
     const supabase = createClient();
     if (!supabase) return;
     setSaving(true);
-    setStatus('');
     const { error } = await supabase.from('audios').insert([
       {
         title,
@@ -66,13 +65,13 @@ export default function AdminAudioPage() {
       },
     ]);
     if (error) {
-      setStatus(error.message);
+      toastError(error.message);
     } else {
       setTitle('');
       setAudioUrl('');
       setDuration('');
       setDescription('');
-      setStatus('Audio published!');
+      success('Audio published!');
       await loadAudios();
     }
     setSaving(false);
@@ -86,16 +85,22 @@ export default function AdminAudioPage() {
       .update({ is_archived: !a.is_archived })
       .eq('id', a.id);
     if (error) {
-      setStatus(`Error: ${error.message} (Run supabase/schema.sql to enable archiving)`);
+      toastError(`Error: ${error.message} (Run supabase/schema.sql to enable archiving)`);
       return;
     }
+    success(a.is_archived ? 'Audio restored to the public site.' : 'Audio archived and hidden from the public site.');
     await loadAudios();
   };
 
   const handleDelete = async (id: string) => {
     const supabase = createClient();
     if (!supabase) return;
-    await supabase.from('audios').delete().eq('id', id);
+    const { error } = await supabase.from('audios').delete().eq('id', id);
+    if (error) {
+      toastError(error.message);
+      return;
+    }
+    success('Audio clip deleted.');
     await loadAudios();
   };
 
@@ -146,7 +151,6 @@ export default function AdminAudioPage() {
           value={description}
           onChange={(e) => setDescription(e.target.value)}
         />
-        {status && <p className="text-sm text-gray-700">{status}</p>}
         <Button type="submit" disabled={saving}>
           {saving ? 'Publishing...' : 'Publish Audio'}
         </Button>

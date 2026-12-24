@@ -7,6 +7,7 @@ import { sortProgramsChronologically } from '@/lib/defaults';
 import type { ProgramItem } from '@/types/database';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
+import { useToast } from '@/components/ui/toast';
 
 const days = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
 
@@ -25,6 +26,7 @@ export default function AdminSchedulePage() {
   const [editingId, setEditingId] = useState<string | null>(null);
   const [form, setForm] = useState(emptyProgram);
   const [saving, setSaving] = useState(false);
+  const { success, error: toastError } = useToast();
 
   const loadPrograms = async () => {
     const supabase = createClient();
@@ -45,14 +47,17 @@ export default function AdminSchedulePage() {
     const supabase = createClient();
     if (!supabase) return;
     setSaving(true);
-    if (editingId) {
-      await supabase.from('programs').update(form).eq('id', editingId);
-    } else {
-      await supabase.from('programs').insert([form]);
+    const { error } = editingId
+      ? await supabase.from('programs').update(form).eq('id', editingId)
+      : await supabase.from('programs').insert([form]);
+    setSaving(false);
+    if (error) {
+      toastError(error.message);
+      return;
     }
+    success(editingId ? 'Program updated!' : 'Program added!');
     setForm(emptyProgram);
     setEditingId(null);
-    setSaving(false);
     await loadPrograms();
   };
 
@@ -72,7 +77,12 @@ export default function AdminSchedulePage() {
   const handleDelete = async (id: string) => {
     const supabase = createClient();
     if (!supabase) return;
-    await supabase.from('programs').delete().eq('id', id);
+    const { error } = await supabase.from('programs').delete().eq('id', id);
+    if (error) {
+      toastError(error.message);
+      return;
+    }
+    success('Program deleted.');
     await loadPrograms();
   };
 

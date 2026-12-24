@@ -10,6 +10,7 @@ import { normalizeGalleryImages, splitParagraphs } from '@/lib/news';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { Button } from '@/components/ui/button';
+import { useToast } from '@/components/ui/toast';
 
 const emptyArticle = {
   title: '',
@@ -36,12 +37,12 @@ export default function AdminNewsPage() {
   const [uploadingGallery, setUploadingGallery] = useState(false);
   const [extraImageUrl, setExtraImageUrl] = useState('');
   const [saving, setSaving] = useState(false);
-  const [status, setStatus] = useState('');
-  const [statusType, setStatusType] = useState<'info' | 'success' | 'error'>('info');
+  const { success, error: toastError, info } = useToast();
 
   const flash = (message: string, type: 'info' | 'success' | 'error' = 'info') => {
-    setStatus(message);
-    setStatusType(type);
+    if (type === 'error') toastError(message);
+    else if (type === 'success') success(message);
+    else info(message);
   };
 
   const loadArticles = async () => {
@@ -566,19 +567,6 @@ export default function AdminNewsPage() {
             Published
           </label>
         </div>
-        {status && (
-          <p
-            className={`text-sm ${
-              statusType === 'error'
-                ? 'text-red-600 font-medium'
-                : statusType === 'success'
-                ? 'text-emerald-700 font-medium'
-                : 'text-gray-700'
-            }`}
-          >
-            {status}
-          </p>
-        )}
         <div className="flex gap-3">
           <Button type="submit" disabled={saving}>
             {saving ? 'Saving...' : editingId ? 'Update Article' : 'Publish Article'}

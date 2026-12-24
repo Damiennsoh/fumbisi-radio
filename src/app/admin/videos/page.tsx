@@ -9,6 +9,7 @@ import type { VideoItem } from '@/types/database';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { Button } from '@/components/ui/button';
+import { useToast } from '@/components/ui/toast';
 
 export default function AdminVideosPage() {
   const [videos, setVideos] = useState<VideoItem[]>([]);
@@ -18,7 +19,7 @@ export default function AdminVideosPage() {
   const [description, setDescription] = useState('');
   const [featured, setFeatured] = useState(true);
   const [editingId, setEditingId] = useState<string | null>(null);
-  const [error, setError] = useState('');
+  const { success, error: toastError, info } = useToast();
   const [saving, setSaving] = useState(false);
   const [fetchingMeta, setFetchingMeta] = useState(false);
 
@@ -26,7 +27,7 @@ export default function AdminVideosPage() {
     const supabase = createClient();
     if (!supabase) return;
     const { data, error: loadError } = await supabase.from('videos').select('*').order('created_at', { ascending: false });
-    if (loadError) setError(loadError.message);
+    if (loadError) toastError(loadError.message);
     if (data) setVideos(data as VideoItem[]);
   };
 
@@ -68,21 +69,21 @@ export default function AdminVideosPage() {
   const handleThumbnail = async (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
     if (!file) return;
-    setError('');
     try {
       setThumbnailUrl(await uploadMediaFile(file, 'videos'));
+      info('Thumbnail uploaded.');
     } catch (uploadError) {
-      setError(uploadError instanceof Error ? uploadError.message : 'Thumbnail upload failed.');
+      toastError(uploadError instanceof Error ? uploadError.message : 'Thumbnail upload failed.');
     }
   };
 
   const handleSubmit = async (event: React.FormEvent) => {
-    event.preventDefault(); setError('');
+    event.preventDefault();
     let parsedUrl: URL;
-    try { parsedUrl = new URL(videoUrl); } catch { setError('Enter a valid hosted video URL.'); return; }
-    if (!['http:', 'https:'].includes(parsedUrl.protocol)) { setError('Video links must use HTTP or HTTPS.'); return; }
+    try { parsedUrl = new URL(videoUrl); } catch { toastError('Enter a valid hosted video URL.'); return; }
+    if (!['http:', 'https:'].includes(parsedUrl.protocol)) { toastError('Video links must use HTTP or HTTPS.'); return; }
     const supabase = createClient();
-    if (!supabase) { setError('Supabase is not configured.'); return; }
+    if (!supabase) { toastError('Supabase is not configured.'); return; }
     setSaving(true);
     const youtubeId = extractYouTubeId(videoUrl);
     const record = {
@@ -98,22 +99,32 @@ export default function AdminVideosPage() {
     const result = editingId
       ? await supabase.from('videos').update(record).eq('id', editingId)
       : await supabase.from('videos').insert(record);
-    if (result.error) setError(result.error.message);
-    else { resetForm(); await loadVideos(); }
+    if (result.error) {
+      toastError(result.error.message);
+    } else {
+      resetForm();
+      success(editingId ? 'Video updated!' : 'Video added!');
+      await loadVideos();
+    }
     setSaving(false);
   };
 
   const startEdit = (video: VideoItem) => {
     setEditingId(video.id); setTitle(video.title); setVideoUrl(video.video_url || video.youtube_url);
     setThumbnailUrl(video.thumbnail_url || ''); setDescription(video.description || '');
-    setFeatured(video.featured_on_home); setError('');
+    setFeatured(video.featured_on_home);
   };
 
   const toggleFeatured = async (video: VideoItem) => {
     const supabase = createClient();
     if (!supabase) return;
     const { error: updateError } = await supabase.from('videos').update({ featured_on_home: !video.featured_on_home }).eq('id', video.id);
-    if (updateError) setError(updateError.message); else await loadVideos();
+    if (updateError) {
+      toastError(updateError.message);
+    } else {
+      success(video.featured_on_home ? 'Video removed from the homepage.' : 'Video featured on the homepage.');
+      await loadVideos();
+    }
   };
 
   const toggleArchive = async (video: VideoItem) => {
@@ -124,8 +135,9 @@ export default function AdminVideosPage() {
       .update({ is_archived: !video.is_archived })
       .eq('id', video.id);
     if (updateError) {
-      setError(`${updateError.message} (Run supabase/schema.sql to enable archiving)`);
+      toastError(`${updateError.message} (Run supabase/schema.sql to enable archiving)`);
     } else {
+      success(video.is_archived ? 'Video restored to the public site.' : 'Video archived and hidden from the public site.');
       await loadVideos();
     }
   };
@@ -134,7 +146,12 @@ export default function AdminVideosPage() {
     const supabase = createClient();
     if (!supabase) return;
     const { error: deleteError } = await supabase.from('videos').delete().eq('id', id);
-    if (deleteError) setError(deleteError.message); else await loadVideos();
+    if (deleteError) {
+      toastError(deleteError.message);
+    } else {
+      success('Video deleted.');
+      await loadVideos();
+    }
   };
 
   return (
@@ -170,7 +187,6 @@ export default function AdminVideosPage() {
         {thumbnailUrl && <img src={thumbnailUrl} alt="Video thumbnail preview" className="h-36 w-64 rounded-lg object-cover" />}
         <label className="block space-y-1 text-sm font-medium">Description<Textarea rows={2} placeholder="Short description (optional)" value={description} onChange={(event) => setDescription(event.target.value)} maxLength={500} /></label>
         <label className="inline-flex items-center gap-2 text-sm cursor-pointer"><input type="checkbox" checked={featured} onChange={(event) => setFeatured(event.target.checked)} className="w-4 h-4 accent-radio-red" />Feature on homepage</label>
-        {error && <p role="alert" className="text-sm text-red-600">{error}</p>}
         <div className="flex gap-3"><Button type="submit" disabled={saving}>{saving ? 'Saving...' : editingId ? 'Save changes' : 'Add video'}</Button>{editingId && <Button type="button" variant="outline" onClick={resetForm}>Cancel</Button>}</div>
       </form>
       <div className="bg-white rounded-2xl shadow-sm border border-gray-200/80 divide-y divide-gray-100">

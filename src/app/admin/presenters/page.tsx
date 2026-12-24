@@ -8,6 +8,7 @@ import type { PresenterItem } from '@/types/database';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { Button } from '@/components/ui/button';
+import { useToast } from '@/components/ui/toast';
 
 const emptyPresenter = {
   name: '',
@@ -23,6 +24,7 @@ export default function AdminPresentersPage() {
   const [form, setForm] = useState(emptyPresenter);
   const [uploading, setUploading] = useState(false);
   const [saving, setSaving] = useState(false);
+  const { success, error: toastError, info } = useToast();
 
   const loadPresenters = async () => {
     const supabase = createClient();
@@ -45,6 +47,9 @@ export default function AdminPresentersPage() {
     try {
       const url = await uploadMediaFile(file, 'presenters');
       setForm((prev) => ({ ...prev, image_url: url }));
+      info('Photo uploaded. Save the presenter to apply it.');
+    } catch (err) {
+      toastError(err instanceof Error ? err.message : 'Upload failed');
     } finally {
       setUploading(false);
     }
@@ -55,14 +60,17 @@ export default function AdminPresentersPage() {
     const supabase = createClient();
     if (!supabase) return;
     setSaving(true);
-    if (editingId) {
-      await supabase.from('presenters').update(form).eq('id', editingId);
-    } else {
-      await supabase.from('presenters').insert([form]);
+    const { error } = editingId
+      ? await supabase.from('presenters').update(form).eq('id', editingId)
+      : await supabase.from('presenters').insert([form]);
+    setSaving(false);
+    if (error) {
+      toastError(error.message);
+      return;
     }
+    success(editingId ? 'Presenter updated!' : 'Presenter added!');
     setForm(emptyPresenter);
     setEditingId(null);
-    setSaving(false);
     await loadPresenters();
   };
 
@@ -80,7 +88,12 @@ export default function AdminPresentersPage() {
   const handleDelete = async (id: string) => {
     const supabase = createClient();
     if (!supabase) return;
-    await supabase.from('presenters').delete().eq('id', id);
+    const { error } = await supabase.from('presenters').delete().eq('id', id);
+    if (error) {
+      toastError(error.message);
+      return;
+    }
+    success('Presenter deleted.');
     await loadPresenters();
   };
 

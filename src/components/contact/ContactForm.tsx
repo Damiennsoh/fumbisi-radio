@@ -4,17 +4,19 @@ import { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
+import { useToast } from '@/components/ui/toast';
 
 export function ContactForm() {
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [subject, setSubject] = useState('');
   const [message, setMessage] = useState('');
-  const [status, setStatus] = useState<'idle' | 'submitting' | 'success' | 'error'>('idle');
+  const [submitting, setSubmitting] = useState(false);
+  const { success, error: toastError } = useToast();
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    setStatus('submitting');
+    setSubmitting(true);
     try {
       const res = await fetch('/api/contact', {
         method: 'POST',
@@ -22,13 +24,15 @@ export function ContactForm() {
         body: JSON.stringify({ name, email, subject, message }),
       });
       if (!res.ok) throw new Error('Failed to send');
-      setStatus('success');
+      success('Thank you! Your message has been sent to the station team.');
       setName('');
       setEmail('');
       setSubject('');
       setMessage('');
     } catch {
-      setStatus('error');
+      toastError('Could not send your message. Please try again or email us directly.');
+    } finally {
+      setSubmitting(false);
     }
   };
 
@@ -62,18 +66,8 @@ export function ContactForm() {
         onChange={(e) => setMessage(e.target.value)}
         required
       />
-      {status === 'success' && (
-        <p className="text-sm text-green-700 bg-green-50 border border-green-200 rounded-lg p-3">
-          Thank you! Your message has been sent to the station team.
-        </p>
-      )}
-      {status === 'error' && (
-        <p className="text-sm text-red-600 bg-red-50 border border-red-200 rounded-lg p-3">
-          Could not send your message. Please try again or email us directly.
-        </p>
-      )}
-      <Button type="submit" disabled={status === 'submitting'} className="w-full">
-        {status === 'submitting' ? 'Sending...' : 'Send Message'}
+      <Button type="submit" disabled={submitting} className="w-full">
+        {submitting ? 'Sending...' : 'Send Message'}
       </Button>
     </form>
   );

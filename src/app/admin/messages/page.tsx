@@ -3,11 +3,13 @@
 import { useEffect, useState } from 'react';
 import { Check, Trash2 } from 'lucide-react';
 import { createClient } from '@/lib/supabase/client';
+import { useToast } from '@/components/ui/toast';
 import type { ContactMessage } from '@/types/database';
 
 export default function AdminMessagesPage() {
   const [messages, setMessages] = useState<ContactMessage[]>([]);
   const [loading, setLoading] = useState(true);
+  const { success, error: toastError } = useToast();
 
   const loadMessages = async () => {
     const supabase = createClient();
@@ -30,14 +32,24 @@ export default function AdminMessagesPage() {
   const toggleRead = async (m: ContactMessage) => {
     const supabase = createClient();
     if (!supabase) return;
-    await supabase.from('messages').update({ is_read: !m.is_read }).eq('id', m.id);
+    const { error } = await supabase.from('messages').update({ is_read: !m.is_read }).eq('id', m.id);
+    if (error) {
+      toastError(error.message);
+      return;
+    }
+    success(m.is_read ? 'Marked as unread.' : 'Marked as read.');
     await loadMessages();
   };
 
   const handleDelete = async (id: string) => {
     const supabase = createClient();
     if (!supabase) return;
-    await supabase.from('messages').delete().eq('id', id);
+    const { error } = await supabase.from('messages').delete().eq('id', id);
+    if (error) {
+      toastError(error.message);
+      return;
+    }
+    success('Message deleted.');
     await loadMessages();
   };
 

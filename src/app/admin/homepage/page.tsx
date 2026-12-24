@@ -8,13 +8,14 @@ import { DEFAULT_SITE_SETTINGS } from '@/lib/defaults';
 import type { NewsArticle, SiteSettings, VideoItem } from '@/types/database';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
+import { useToast } from '@/components/ui/toast';
 
 export default function AdminHomepagePage() {
   const [settings, setSettings] = useState<SiteSettings>(DEFAULT_SITE_SETTINGS);
   const [news, setNews] = useState<NewsArticle[]>([]);
   const [videos, setVideos] = useState<VideoItem[]>([]);
   const [uploading, setUploading] = useState(false);
-  const [status, setStatus] = useState('');
+  const { success, error: toastError } = useToast();
 
   const loadData = async () => {
     const supabase = createClient();
@@ -41,12 +42,16 @@ export default function AdminHomepagePage() {
       const url = await uploadMediaFile(file, 'hero');
       const supabase = createClient();
       if (supabase) {
-        await supabase.from('site_settings').upsert({ ...settings, id: 1, hero_image_url: url });
+        const { error } = await supabase.from('site_settings').upsert({ ...settings, id: 1, hero_image_url: url });
+        if (error) {
+          toastError(error.message);
+          return;
+        }
       }
       setSettings((prev) => ({ ...prev, hero_image_url: url }));
-      setStatus('Hero image updated!');
+      success('Hero image updated!');
     } catch (err) {
-      setStatus(err instanceof Error ? err.message : 'Upload failed');
+      toastError(err instanceof Error ? err.message : 'Upload failed');
     } finally {
       setUploading(false);
     }
@@ -59,23 +64,34 @@ export default function AdminHomepagePage() {
     const { error } = await supabase
       .from('site_settings')
       .upsert({ ...settings, id: 1, updated_at: new Date().toISOString() });
-    setStatus(error ? error.message : 'Hero settings saved!');
+    if (error) toastError(error.message);
+    else success('Hero settings saved!');
   };
 
   const toggleFeaturedNews = async (item: NewsArticle) => {
     const supabase = createClient();
     if (!supabase) return;
     const nextVal = !item.featured_on_home;
-    await supabase.from('news').update({ featured_on_home: nextVal }).eq('id', item.id);
+    const { error } = await supabase.from('news').update({ featured_on_home: nextVal }).eq('id', item.id);
+    if (error) {
+      toastError(error.message);
+      return;
+    }
     setNews((prev) => prev.map((n) => (n.id === item.id ? { ...n, featured_on_home: nextVal } : n)));
+    success(nextVal ? 'Article featured on the homepage.' : 'Article removed from the homepage.');
   };
 
   const toggleFeaturedVideo = async (item: VideoItem) => {
     const supabase = createClient();
     if (!supabase) return;
     const nextVal = !item.featured_on_home;
-    await supabase.from('videos').update({ featured_on_home: nextVal }).eq('id', item.id);
+    const { error } = await supabase.from('videos').update({ featured_on_home: nextVal }).eq('id', item.id);
+    if (error) {
+      toastError(error.message);
+      return;
+    }
     setVideos((prev) => prev.map((v) => (v.id === item.id ? { ...v, featured_on_home: nextVal } : v)));
+    success(nextVal ? 'Video featured on the homepage.' : 'Video removed from the homepage.');
   };
 
   return (
@@ -86,12 +102,6 @@ export default function AdminHomepagePage() {
           Manage the homepage hero banner and choose which news articles and YouTube videos are featured on the homepage.
         </p>
       </div>
-
-      {status && (
-        <div className="text-sm bg-white border border-gray-200 rounded-lg p-3 text-gray-700">
-          {status}
-        </div>
-      )}
 
       {/* Hero Banner Card */}
       <form onSubmit={handleSaveHero} className="bg-white rounded-2xl border border-gray-200/80 shadow-sm p-6 space-y-4">
