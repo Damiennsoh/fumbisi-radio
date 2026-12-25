@@ -3,6 +3,7 @@ import { DEFAULT_SITE_SETTINGS, NEWS_CATEGORIES, sortProgramsChronologically } f
 import { normalizeGalleryImages } from '@/lib/news';
 import type {
   AudioItem,
+  Comment,
   NewsArticle,
   NewsCategory,
   PresenterItem,
@@ -88,6 +89,22 @@ export async function getNewsBySlug(slug: string): Promise<NewsArticle | null> {
     return { ...article, gallery_images: normalizeGalleryImages(article.gallery_images) };
   } catch {
     return null;
+  }
+}
+
+export async function getCommentsForArticle(newsId: string): Promise<Comment[]> {
+  try {
+    const supabase = createClient();
+    if (!supabase) return [];
+    const { data, error } = await supabase
+      .from('comments')
+      .select('*')
+      .eq('news_id', newsId)
+      .order('created_at', { ascending: true });
+    if (error || !data) return [];
+    return data as Comment[];
+  } catch {
+    return [];
   }
 }
 

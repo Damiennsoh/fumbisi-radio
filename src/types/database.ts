@@ -109,3 +109,11 @@ export interface ContactMessage {
   is_read: boolean;
   created_at: string;
 }
+
+export interface Comment {
+  id: string;
+  news_id: string;
+  name: string;
+  body: string;
+  created_at: string;
+}

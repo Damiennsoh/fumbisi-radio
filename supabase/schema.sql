@@ -364,3 +364,36 @@ grant execute on function public.analytics_by_device(int) to authenticated;
 grant execute on function public.analytics_by_source(int, int) to authenticated;
 grant execute on function public.analytics_realtime(int) to authenticated;
 grant execute on function public.prune_page_views(int) to authenticated;
+
+-- =====================================================================
+-- 10. Reader Comments (auto-published, admin-moderated)
+-- Readers may post a comment on any published story; comments appear
+-- immediately and administrators can delete them. Length limits on the
+-- table act as the first line of defence against spam. Safe to re-run.
+-- =====================================================================
+
+create table if not exists public.comments (
+  id uuid primary key default gen_random_uuid(),
+  news_id uuid not null references public.news(id) on delete cascade,
+  name text not null default 'Anonymous' check (char_length(name) <= 80),
+  body text not null check (char_length(body) between 2 and 2000),
+  created_at timestamptz not null default now()
+);
+
+create index if not exists comments_news_idx on public.comments (news_id, created_at asc);
+create index if not exists comments_created_idx on public.comments (created_at desc);
+
+alter table public.comments enable row level security;
+
+do $$
+begin
+  if not exists (select 1 from pg_policies where schemaname = 'public' and tablename = 'comments' and policyname = 'Public read comments') then
+    create policy "Public read comments" on public.comments for select using (true);
+  end if;
+  if not exists (select 1 from pg_policies where schemaname = 'public' and tablename = 'comments' and policyname = 'Public insert comments') then
+    create policy "Public insert comments" on public.comments for insert with check (true);
+  end if;
+  if not exists (select 1 from pg_policies where schemaname = 'public' and tablename = 'comments' and policyname = 'Admin manage comments') then
+    create policy "Admin manage comments" on public.comments for all using (auth.role() = 'authenticated') with check (auth.role() = 'authenticated');
+  end if;
+end $$;
