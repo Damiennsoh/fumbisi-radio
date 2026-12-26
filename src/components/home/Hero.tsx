@@ -1,9 +1,27 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
-import { Radio, Play, Clock, Headphones, ChevronLeft, ChevronRight, ArrowRight } from 'lucide-react';
+import {
+  Radio,
+  Play,
+  Clock,
+  Headphones,
+  ChevronLeft,
+  ChevronRight,
+  ArrowRight,
+} from 'lucide-react';
 import type { NewsArticle, ProgramItem, SiteSettings } from '@/types/database';
+
+interface HeroSlide {
+  id: string;
+  kind: 'banner' | 'news';
+  imageUrl: string;
+  badge?: string;
+  title: string;
+  subtitle: string;
+  href?: string;
+}
 
 export function Hero({
   settings,
@@ -14,9 +32,47 @@ export function Hero({
   programs?: ProgramItem[];
   headlineArticles?: NewsArticle[];
 }) {
-  const slides = headlineArticles.slice(0, 5);
+  const fallbackHero = settings.hero_image_url || '/images/hero-fumbisi.jpg';
+  const slides: HeroSlide[] = [];
+
+  if (settings.hero_image_url) {
+    slides.push({
+      id: 'station-hero-banner',
+      kind: 'banner',
+      imageUrl: settings.hero_image_url,
+      title: settings.hero_title,
+      subtitle: settings.hero_subtitle,
+    });
+  }
+
+  for (const article of headlineArticles.slice(0, 5)) {
+    slides.push({
+      id: article.id,
+      kind: 'news',
+      imageUrl: article.image_url || fallbackHero,
+      badge: article.category,
+      title: article.title,
+      subtitle: article.excerpt || '',
+      href: `/news/${article.slug}`,
+    });
+  }
+
+  if (slides.length === 0) {
+    slides.push({
+      id: 'default-hero-banner',
+      kind: 'banner',
+      imageUrl: fallbackHero,
+      title: settings.hero_title,
+      subtitle: settings.hero_subtitle,
+    });
+  }
+
   const [activeIndex, setActiveIndex] = useState(0);
   const [paused, setPaused] = useState(false);
+  const touchStartX = useRef<number | null>(null);
+
+  const safeIndex = activeIndex % slides.length;
+  const activeSlide = slides[safeIndex];
 
   useEffect(() => {
     if (slides.length <= 1 || paused) return;
@@ -25,12 +81,6 @@ export function Hero({
     }, 6000);
     return () => clearInterval(timer);
   }, [slides.length, paused]);
-
-  const activeSlide = slides[activeIndex];
-  const fallbackHero = settings.hero_image_url || '/images/hero-fumbisi.jpg';
-  const todayName = new Date().toLocaleDateString('en-US', { weekday: 'long' });
-  const todaysShows = programs.filter((p) => p.day_of_week === todayName);
-  const spotlightShows = (todaysShows.length > 0 ? todaysShows : programs).slice(0, 3);
 
   const prevSlide = () => {
     if (slides.length <= 1) return;
@@ -42,55 +92,73 @@ export function Hero({
     setActiveIndex((prev) => (prev + 1) % slides.length);
   };
 
+  const handleTouchStart = (e: React.TouchEvent) => {
+    touchStartX.current = e.touches[0]?.clientX ?? null;
+  };
+
+  const handleTouchEnd = (e: React.TouchEvent) => {
+    if (touchStartX.current === null || slides.length <= 1) return;
+    const endX = e.changedTouches[0]?.clientX ?? touchStartX.current;
+    const delta = touchStartX.current - endX;
+    touchStartX.current = null;
+    if (Math.abs(delta) < 40) return;
+    if (delta > 0) nextSlide();
+    else prevSlide();
+  };
+
+  const todayName = new Date().toLocaleDateString('en-US', { weekday: 'long' });
+  const todaysShows = programs.filter((p) => p.day_of_week === todayName);
+  const spotlightShows = (todaysShows.length > 0 ? todaysShows : programs).slice(0, 3);
+
   return (
     <section
       className="relative bg-radio-dark text-white overflow-hidden"
+      aria-roledescription="carousel"
+      aria-label="Station Highlights and Featured News"
       onMouseEnter={() => setPaused(true)}
       onMouseLeave={() => setPaused(false)}
+      onTouchStart={handleTouchStart}
+      onTouchEnd={handleTouchEnd}
+      onKeyDown={(e) => {
+        if (e.key === 'ArrowLeft') prevSlide();
+        if (e.key === 'ArrowRight') nextSlide();
+      }}
     >
       {/* Background Slide Images */}
-      {slides.length > 0 ? (
-        slides.map((slide, idx) => (
-          <img
-            key={slide.id}
-            src={slide.image_url || fallbackHero}
-            alt={slide.title}
-            className={`absolute inset-0 w-full h-full object-cover transition-opacity duration-700 ${
-              idx === activeIndex ? 'opacity-100' : 'opacity-0 pointer-events-none'
-            }`}
-          />
-        ))
-      ) : (
+      {slides.map((slide, idx) => (
         <img
-          src={fallbackHero}
-          alt={settings.hero_title}
-          className="absolute inset-0 w-full h-full object-cover opacity-100"
+          key={slide.id}
+          src={slide.imageUrl}
+          alt={slide.title}
+          className={`absolute inset-0 w-full h-full object-cover transition-opacity duration-700 ${
+            idx === safeIndex ? 'opacity-100' : 'opacity-0 pointer-events-none'
+          }`}
         />
-      )}
+      ))}
       <div className="absolute inset-0 bg-gradient-to-r from-black/65 via-black/35 to-black/15" />
 
       <div className="container-custom relative py-16 md:py-24 grid lg:grid-cols-12 gap-10 items-center">
-        {/* Left: Sliding Clickable News Headliner */}
-        <div className="lg:col-span-7 space-y-6">
+        {/* Left: Active Slide (Banner or Clickable News Headliner) */}
+        <div className="lg:col-span-7 space-y-6" aria-live="polite">
           <div className="flex flex-wrap items-center gap-2.5">
             <span className="inline-flex items-center gap-2 bg-radio-red/20 text-radio-red px-4 py-1 rounded-full text-xs md:text-sm font-semibold border border-radio-red/30">
               <Radio size={15} /> {settings.hero_badge}
             </span>
-            {activeSlide && (
+            {activeSlide.badge && (
               <span className="inline-flex items-center bg-white/15 text-amber-300 px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider">
-                {activeSlide.category}
+                {activeSlide.badge}
               </span>
             )}
           </div>
 
-          {activeSlide ? (
-            <Link href={`/news/${activeSlide.slug}`} className="group block space-y-4">
+          {activeSlide.kind === 'news' && activeSlide.href ? (
+            <Link href={activeSlide.href} className="group block space-y-4">
               <h1 className="font-display text-3xl sm:text-4xl md:text-5xl font-bold leading-tight group-hover:text-amber-300 transition">
                 {activeSlide.title}
               </h1>
-              {activeSlide.excerpt && (
+              {activeSlide.subtitle && (
                 <p className="text-base md:text-lg text-gray-200 leading-relaxed max-w-2xl line-clamp-3">
-                  {activeSlide.excerpt}
+                  {activeSlide.subtitle}
                 </p>
               )}
               <span className="inline-flex items-center gap-1.5 text-sm font-semibold text-amber-300 group-hover:underline">
@@ -99,12 +167,14 @@ export function Hero({
             </Link>
           ) : (
             <div className="space-y-4">
-              <h1 className="font-display text-4xl md:text-6xl font-bold leading-tight">
-                {settings.hero_title}
+              <h1 className="font-display text-3xl sm:text-4xl md:text-6xl font-bold leading-tight">
+                {activeSlide.title}
               </h1>
-              <p className="text-lg md:text-xl text-gray-300 leading-relaxed max-w-2xl">
-                {settings.hero_subtitle}
-              </p>
+              {activeSlide.subtitle && (
+                <p className="text-base md:text-xl text-gray-200 leading-relaxed max-w-2xl">
+                  {activeSlide.subtitle}
+                </p>
+              )}
             </div>
           )}
 
@@ -127,16 +197,16 @@ export function Hero({
                 <button
                   type="button"
                   onClick={prevSlide}
-                  aria-label="Previous headline"
-                  className="w-9 h-9 rounded-full bg-white/10 hover:bg-radio-red flex items-center justify-center transition"
+                  aria-label="Previous slide"
+                  className="w-9 h-9 rounded-full bg-white/15 hover:bg-radio-red flex items-center justify-center transition"
                 >
                   <ChevronLeft size={18} />
                 </button>
                 <button
                   type="button"
                   onClick={nextSlide}
-                  aria-label="Next headline"
-                  className="w-9 h-9 rounded-full bg-white/10 hover:bg-radio-red flex items-center justify-center transition"
+                  aria-label="Next slide"
+                  className="w-9 h-9 rounded-full bg-white/15 hover:bg-radio-red flex items-center justify-center transition"
                 >
                   <ChevronRight size={18} />
                 </button>
@@ -149,7 +219,7 @@ export function Hero({
                     onClick={() => setActiveIndex(idx)}
                     aria-label={`Go to slide ${idx + 1}: ${slide.title}`}
                     className={`h-2 rounded-full transition-all ${
-                      idx === activeIndex ? 'w-8 bg-radio-red' : 'w-2 bg-white/40 hover:bg-white/70'
+                      idx === safeIndex ? 'w-8 bg-radio-red' : 'w-2 bg-white/40 hover:bg-white/70'
                     }`}
                   />
                 ))}

@@ -7,6 +7,7 @@ import { uploadMediaFile } from '@/lib/supabase/storage';
 import { DEFAULT_SITE_SETTINGS } from '@/lib/defaults';
 import type { NewsArticle, SiteSettings, VideoItem } from '@/types/database';
 import { Input } from '@/components/ui/input';
+import { Textarea } from '@/components/ui/textarea';
 import { Button } from '@/components/ui/button';
 import { useToast } from '@/components/ui/toast';
 
@@ -105,7 +106,12 @@ export default function AdminHomepagePage() {
 
       {/* Hero Banner Card */}
       <form onSubmit={handleSaveHero} className="bg-white rounded-2xl border border-gray-200/80 shadow-sm p-6 space-y-4">
-        <h2 className="font-display text-xl font-bold text-radio-dark">Hero Banner</h2>
+        <div>
+          <h2 className="font-display text-xl font-bold text-radio-dark">Hero Banner (Carousel Slide #1)</h2>
+          <p className="text-xs text-gray-500 mt-0.5">
+            When a Hero Image is set, it always appears as Slide #1 of the homepage carousel, followed by your featured news stories.
+          </p>
+        </div>
         <div className="grid md:grid-cols-2 gap-4">
           <div>
             <label className="block text-sm font-medium text-gray-700 mb-1">Hero Title</label>
@@ -123,6 +129,14 @@ export default function AdminHomepagePage() {
           </div>
         </div>
         <div>
+          <label className="block text-sm font-medium text-gray-700 mb-1">Hero Subtitle</label>
+          <Textarea
+            rows={2}
+            value={settings.hero_subtitle}
+            onChange={(e) => setSettings({ ...settings, hero_subtitle: e.target.value })}
+          />
+        </div>
+        <div>
           <label className="block text-sm font-medium text-gray-700 mb-1">Hero Image URL or Upload</label>
           <div className="flex flex-col sm:flex-row gap-3">
             <Input
@@ -134,6 +148,15 @@ export default function AdminHomepagePage() {
               {uploading ? 'Uploading...' : 'Upload Photo'}
               <input type="file" accept="image/*" className="hidden" onChange={handleHeroUpload} />
             </label>
+            {settings.hero_image_url && (
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => setSettings({ ...settings, hero_image_url: '' })}
+              >
+                Clear
+              </Button>
+            )}
           </div>
           {settings.hero_image_url && (
             <img
